@@ -11894,6 +11894,15 @@
       "done": "已完成",
       "unread": "未读"
     },
+    "statusArtwork": {
+      "title": "状态头像",
+      "description": "伙伴处于空闲、工作中、待你确认、已完成、未读或出错时，下面的图片会整张替换原来的头像。",
+      "idle": "空闲",
+      "choose": "选择图片",
+      "replace": "更换",
+      "clear": "恢复默认",
+      "failed": "保存失败"
+    },
     "workbench": {
       "ownedMark": "归属 {{names}}",
       "createdMark": "由 {{names}} 创建",

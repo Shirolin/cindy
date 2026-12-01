@@ -11942,6 +11942,15 @@
       "done": "Completed",
       "unread": "Unread"
     },
+    "statusArtwork": {
+      "title": "Status portraits",
+      "description": "While this buddy is idle, working, waiting for you, done, unread or in error, the picture below replaces the whole avatar.",
+      "idle": "Idle",
+      "choose": "Choose image",
+      "replace": "Replace",
+      "clear": "Use default",
+      "failed": "Couldn't save"
+    },
     "workbench": {
       "ownedMark": "Belongs to {{names}}",
       "createdMark": "Created by {{names}}",

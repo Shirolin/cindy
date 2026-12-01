@@ -1,4 +1,4 @@
-import { TEAMMATE_AVATAR } from '@cindy/maker-shared/teammate-status';
+import { TEAMMATE_AVATAR, type TeammateStatus } from '@cindy/maker-shared/teammate-status';
 /**
  * BotAvatar — the single Bot identity mark used by every Bot surface.
  *
@@ -26,6 +26,14 @@ import { rewriteToRemoteMediaOrigin } from '@/../shared/remoteMediaUrl';
 import { useEffect, useState } from 'react';
 
 import cindyPresetAvatar from '@/assets/bot-presets/cindy.png';
+// Bundled status portraits: the fallback whenever a Bot has no portrait for its
+// current status (see `status` below).
+import statusIdleArtwork from '@/assets/bot-status/idle.svg';
+import statusRunningArtwork from '@/assets/bot-status/running.svg';
+import statusDoneArtwork from '@/assets/bot-status/done.svg';
+import statusErrorArtwork from '@/assets/bot-status/error.svg';
+import statusAwaitingArtwork from '@/assets/bot-status/awaiting.svg';
+import statusUnreadArtwork from '@/assets/bot-status/unread.svg';
 // Upgrade failure/older remote-host fallback only; migrated profiles use cindy-media.
 import dashPresetAvatar from '../../../../resources/legacy-teammate-avatars/dash.png';
 import liziPresetAvatar from '../../../../resources/legacy-teammate-avatars/lizi.png';
@@ -39,6 +47,7 @@ import {
   type BotAvatarHue,
 } from '../../../shared/botAvatarHue';
 import { CINDY_AVATAR_SCHEME_PREFIX, isCindyAvatarSentinel } from './botAvatarIdentity';
+import type { BotStatusArtwork } from '../../../shared/botStatusArtwork';
 import { useCachedCompanionAvatar, type CompanionAvatarSource } from './companionAvatarCache';
 
 // The sentinel lives in an asset-free leaf module (see botAvatarIdentity.ts) but
@@ -64,6 +73,17 @@ const BUNDLED_AVATAR_BY_SENTINEL: Readonly<Record<string, string>> = {
   'cindy://avatar/preset/cindy': cindyPresetAvatar,
   'cindy://avatar/preset/dash': dashPresetAvatar,
   'cindy://avatar/preset/lizi': liziPresetAvatar,
+};
+
+// Bundled portrait per status. A Bot's own `statusArtwork` entry wins over this;
+// without either, the mark falls back to the ordinary avatar.
+const STATUS_ARTWORK: Readonly<Record<TeammateStatus, string>> = {
+  idle: statusIdleArtwork,
+  running: statusRunningArtwork,
+  done: statusDoneArtwork,
+  error: statusErrorArtwork,
+  awaiting: statusAwaitingArtwork,
+  unread: statusUnreadArtwork,
 };
 
 const SIZE_CLASSES = {
@@ -101,13 +121,27 @@ export function botAvatarHueToken(value: string | null | undefined): string {
 }
 
 export interface BotAvatarProps {
-  /** Bot-shaped source; only these three fields are read. */
-  bot: { avatarUrl?: string | null; deviceId?: string; name: string; avatar?: string | null; avatarColor?: string | null };
+  /** Bot-shaped source; only these fields are read. */
+  bot: {
+    avatarUrl?: string | null;
+    deviceId?: string;
+    name: string;
+    avatar?: string | null;
+    avatarColor?: string | null;
+    /** Bot-chosen portrait per status (bot_profiles.status_artwork). */
+    statusArtwork?: BotStatusArtwork | null;
+  };
   size?: BotAvatarSize;
   className?: string;
+  /**
+   * When set, the whole mark is replaced by the portrait for that status: the
+   * Bot's own artwork first, then the bundled portrait. Unset (settings, dialogs)
+   * always shows the ordinary avatar.
+   */
+  status?: TeammateStatus;
 }
 
-export function BotAvatar({ bot, size = 'md', className }: BotAvatarProps) {
+export function BotAvatar({ bot, size = 'md', className, status }: BotAvatarProps) {
   const emoji = (bot.avatar ?? '').trim();
   const bundledArtwork = BUNDLED_AVATAR_BY_SENTINEL[emoji.toLowerCase()] ?? null;
   const publicArtwork = [bot.avatarUrl, emoji].find((value) => value?.startsWith('https://')) ?? null;
@@ -123,12 +157,24 @@ export function BotAvatar({ bot, size = 'md', className }: BotAvatarProps) {
   const candidates = waiting ? [] : [...new Set([cached, original].filter((value): value is string => !!value))];
   const candidateKey = candidates.join('\n');
   const [failed, setFailed] = useState<readonly string[]>([]);
-  useEffect(() => setFailed([]), [candidateKey]);
+  useEffect(() => setFailed([]), [candidateKey, status]);
   const visibleArtwork = candidates.find((candidate) => !failed.includes(candidate)) ?? null;
   // Anything that is not one grapheme (an unresolved sentinel, an address whose image failed)
   // falls through to the initial rather than painting the raw string.
   const glyph = !visibleArtwork && isSingleBotAvatarGrapheme(emoji) ? emoji : '';
   const initial = waiting ? '' : botAvatarInitial(bot.name);
+  // The Bot's own portrait for this status first; a broken or missing one falls
+  // back to the bundled portrait rather than the ordinary avatar.
+  const ownStatusArtwork = status ? bot.statusArtwork?.[status] ?? null : null;
+  const statusCandidates = status
+    ? [
+        ownStatusArtwork
+          ? rewriteToRemoteMediaOrigin(ownStatusArtwork, bot.deviceId ? { kind: 'device', deviceId: bot.deviceId } : undefined)
+          : null,
+        STATUS_ARTWORK[status],
+      ].filter((value): value is string => !!value)
+    : [];
+  const statusArtwork = statusCandidates.find((candidate) => !failed.includes(candidate)) ?? null;
   return (
     <span
       aria-hidden
@@ -142,7 +188,17 @@ export function BotAvatar({ bot, size = 'md', className }: BotAvatarProps) {
       style={{ backgroundColor: botAvatarHueToken(bot.avatarColor),
         ...((size === 'row' || size === 'strip') ? { width: TEAMMATE_AVATAR[size], height: TEAMMATE_AVATAR[size] } : {}) }}
     >
-      {visibleArtwork ? (
+      {statusArtwork ? (
+        <img
+          referrerPolicy="no-referrer"
+          src={statusArtwork}
+          alt=""
+          draggable={false}
+          onError={() => setFailed((previous) => [...previous, statusArtwork])}
+          data-bot-status-artwork={status}
+          className="pointer-events-none h-full w-full select-none rounded-full object-cover"
+        />
+      ) : visibleArtwork ? (
         <img
           referrerPolicy="no-referrer"
           src={visibleArtwork}

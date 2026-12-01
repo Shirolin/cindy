@@ -410,6 +410,12 @@ export const botProfiles = sqliteTable(
     description: text('description').notNull().default(''),
     avatar: text('avatar').notNull().default('🤖'),
     avatarColor: text('avatar_color').notNull().default('violet'),
+    /**
+     * Per-status portraits as JSON (TeammateStatus → managed media URL); empty
+     * string means the Bot only has its ordinary avatar. Parsed through
+     * `shared/botStatusArtwork`, which drops anything but managed URLs.
+     */
+    statusArtwork: text('status_artwork').notNull().default(''),
     status: text('status', { enum: ['active', 'paused', 'error', 'archived', 'deleting'] })
       .notNull()
       .default('active'),

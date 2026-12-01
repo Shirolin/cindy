@@ -258,3 +258,51 @@ describe('Local copies of avatars held elsewhere', () => {
     await vi.waitFor(() => expect(resolve).toHaveBeenCalledWith({ avatar: managed, deviceId: 'laptop' }));
   });
 });
+
+describe('Bot avatar status portraits', () => {
+  const STATUSES = ['idle', 'running', 'done', 'error', 'awaiting', 'unread'] as const;
+
+  it('paints a bundled portrait for every status', () => {
+    for (const status of STATUSES) {
+      const { container, unmount } = render(
+        <BotAvatar bot={{ name: 'Miao', avatar: '🤖', avatarColor: 'violet' }} status={status} />,
+      );
+      const img = container.querySelector('img');
+      expect(img?.getAttribute('data-bot-status-artwork')).toBe(status);
+      expect(img?.getAttribute('src')).toBeTruthy();
+      unmount();
+    }
+  });
+
+  it('shows the ordinary avatar when no status is given', () => {
+    const { container } = render(<BotAvatar bot={{ name: 'Miao', avatar: '🤖', avatarColor: 'violet' }} />);
+    expect(container.querySelector('[data-bot-status-artwork]')).toBeNull();
+  });
+
+  it('prefers the Bot\'s own portrait for the current status', () => {
+    const own = `cindy-media://blobs/${'e'.repeat(64)}.png`;
+    const { container } = render(
+      <BotAvatar
+        bot={{ name: 'Miao', avatar: '🤖', avatarColor: 'violet', statusArtwork: { running: own } }}
+        status="running"
+      />,
+    );
+    expect(container.querySelector('img')?.getAttribute('src')).toBe(own);
+  });
+
+  it('falls back to the bundled portrait when the Bot\'s own image fails', () => {
+    const own = `cindy-media://blobs/${'f'.repeat(64)}.png`;
+    const { container } = render(
+      <BotAvatar
+        bot={{ name: 'Miao', avatar: '🤖', avatarColor: 'violet', statusArtwork: { error: own } }}
+        status="error"
+      />,
+    );
+    const img = container.querySelector('img')!;
+    expect(img.getAttribute('src')).toBe(own);
+    fireEvent.error(img);
+    const next = container.querySelector('img');
+    expect(next?.getAttribute('src')).not.toBe(own);
+    expect(next?.getAttribute('data-bot-status-artwork')).toBe('error');
+  });
+});

@@ -94,6 +94,12 @@ import {
 import {
   isManagedBotAvatarUrl,
 } from '../../../shared/botAvatarValue.js';
+import {
+  isBotStatusArtworkStatus,
+  parseBotStatusArtwork,
+  serializeBotStatusArtwork,
+  type BotStatusArtwork,
+} from '../../../shared/botStatusArtwork.js';
 import { migrateLegacyTeammateAvatar } from './legacyTeammateAvatar.js';
 import { MAKER_PUSH } from '../../maker-ipc/channels.js';
 import { setBotProfileAvatarCore } from './botAvatarProfileCore.js';
@@ -954,6 +960,8 @@ async function readProfile(
     ...(readBotGender(config.gender) ? { gender: readBotGender(config.gender) } : {}),
     avatar: profile.avatar,
     avatarColor: profile.avatarColor,
+    /** Per-status portraits this Bot chose; empty object when it has none. */
+    statusArtwork: parseBotStatusArtwork(profile.statusArtwork),
     enabled: profile.status === 'active',
     hiddenAt: profile.hiddenAt,
     pinnedAt: profile.pinnedAt,
@@ -1552,8 +1560,14 @@ export async function recoverActiveTeammateInvitations(): Promise<void> {
 
 
 /** Shared image write; callers supply validated bytes, never a remote filesystem path. */
-export async function setBotProfileAvatar(botId: string, image: { buffer: Buffer; mimeType: string }, expectedVersion?: number, expectedAvatar?: string) {
-  const owner = captureBotOperationOwner();
+/** The content hash carried by a managed media address; media refs keep that blob alive. */
+function managedAvatarHash(url: string): string {
+  const match = /^cindy-media:\/\/blobs\/([0-9a-f]{64})\./.exec(url);
+  if (!match) throwIpcError('INVALID_PARAMS', '头像地址不是受管媒体');
+  return match[1];
+}
+
+export async function setBotProfileAvatar(botId: string, image: { buffer: Buffer; mimeType: string }, expectedVersion?: number, expectedAvatar?: string) {  const owner = captureBotOperationOwner();
   const client = getDbClient();
   await setBotProfileAvatarCore(botId, image, { client, assertCurrent: owner.assertCurrent, store: storeTeammateAvatarImage },
     expectedVersion, expectedAvatar);
@@ -1878,6 +1892,59 @@ export function registerBotIpc(onCreatedTopic?: (id: string, subject: string, in
     ownerBoundary.assertCurrent();
 
     return { canceled: false, profile: await setBotProfileAvatar(botId, image) };
+  });
+
+  // Per-status portrait: replaces (or clears) the artwork for one TeammateStatus.
+  // The image goes through the same bounded, content-addressed store as the main
+  // avatar; the JSON column and the media references swap in one transaction.
+  ipcMain.handle('local-db:bots:set-status-artwork', async (event, raw: unknown) => {
+    assertTrustedAppRendererEvent(event);
+    const body =
+      raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+    const botId = readText(body.botId, 'botId', 128, true);
+    const status = readText(body.status, 'status', 32, true);
+    if (!isBotStatusArtworkStatus(status)) throwIpcError('INVALID_PARAMS', '未知的伙伴状态');
+    if (body.clear !== undefined && typeof body.clear !== 'boolean') {
+      throwIpcError('INVALID_PARAMS', 'clear 必须是布尔值');
+    }
+    const clear = body.clear === true;
+    const owner = captureBotOperationOwner();
+    const client = getDbClient();
+    const db = client.drizzle;
+    const [current] = await db.select().from(botProfiles).where(eq(botProfiles.id, botId)).limit(1);
+    if (!current) throwIpcError('NOT_FOUND', 'Bot 不存在');
+    if (current.status === 'archived') {
+      throwIpcError('PRECONDITION_FAILED', '已停止的 Bot 不能修改头像');
+    }
+    const artwork: BotStatusArtwork = { ...parseBotStatusArtwork(current.statusArtwork) };
+    if (clear) {
+      delete artwork[status];
+    } else {
+      const image = decodeBotAvatarImage(body.avatarImageBase64);
+      if (!image) throwIpcError('INVALID_PARAMS', '头像图无效');
+      owner.assertCurrent();
+      const written = await storeTeammateAvatarImage(image, db, owner.assertCurrent);
+      artwork[status] = written.url;
+    }
+    owner.assertCurrent();
+    const now = Date.now();
+    const refs = Object.values(artwork).map((url) => ({
+      id: randomUUID(),
+      hash: managedAvatarHash(url),
+      createdAt: now,
+    }));
+    await client.tx('bots.updateProfile', {
+      id: botId,
+      statusArtwork: serializeBotStatusArtwork(artwork),
+      botStatusArtworkRefs: refs,
+      expectedCurrentVersion: current.currentVersion,
+      now,
+    });
+    owner.assertCurrent();
+    const profile = await readProfile(client, botId);
+    owner.assertCurrent();
+    broadcastBotProfileChanged({ botId, change: 'updated' });
+    return { canceled: false, profile };
   });
 
   ipcMain.handle('local-db:bots:search-history', async (event, raw: unknown) => {
