@@ -1,8 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
+import {
+  SettingsCard,
+  SettingsDrawerScope,
+  SettingsRow,
+  SettingsSection,
+} from '@/components/ui/settings-rows';
 import {
   BOT_STATUS_ARTWORK_STATUSES,
   type BotStatusArtworkStatus,
@@ -10,6 +15,9 @@ import {
 import type { BotProfile } from './botStore';
 import { BotAvatar } from './BotAvatar';
 import { BotPortraitPicker } from './BotPortraitPicker';
+
+const ACTION_CLASS =
+  'h-auto min-h-7 min-w-0 max-w-full whitespace-normal py-1 text-center [overflow-wrap:anywhere]';
 
 /**
  * Per-status portraits for one Bot: six rows, each choosing or clearing the
@@ -24,70 +32,137 @@ export function BotStatusArtworkFields({
 }: {
   bot: BotProfile;
   disabled?: boolean;
-  onSet: (status: BotStatusArtworkStatus, input: { avatarImageBase64?: string; clear?: boolean }) => Promise<void>;
+  onSet: (
+    status: BotStatusArtworkStatus,
+    input: { avatarImageBase64?: string; clear?: boolean },
+  ) => Promise<void>;
 }) {
   const { t } = useTranslation();
-  const [busy, setBusy] = useState<BotStatusArtworkStatus | null>(null);
-  const [failed, setFailed] = useState<BotStatusArtworkStatus | null>(null);
+  const id = useId();
+  const [busy, setBusy] = useState<{ status: BotStatusArtworkStatus; clear: boolean } | null>(null);
+  const [failed, setFailed] = useState<Partial<Record<BotStatusArtworkStatus, boolean>>>({});
+  const restoreFocus = useRef<{ status: BotStatusArtworkStatus; clear: boolean } | null>(null);
+  const chooseButtons = useRef<Partial<Record<BotStatusArtworkStatus, HTMLButtonElement | null>>>(
+    {},
+  );
+  const resetButtons = useRef<Partial<Record<BotStatusArtworkStatus, HTMLButtonElement | null>>>(
+    {},
+  );
 
-  const run = async (status: BotStatusArtworkStatus, input: { avatarImageBase64?: string; clear?: boolean }) => {
-    setBusy(status);
-    setFailed(null);
+  useEffect(() => {
+    const request = restoreFocus.current;
+    if (!request || busy) return;
+    restoreFocus.current = null;
+    if (document.activeElement === document.body) {
+      const { status, clear } = request;
+      const reset = clear && failed[status] ? resetButtons.current[status] : null;
+      (reset ?? chooseButtons.current[status])?.focus();
+    }
+  }, [busy, failed]);
+
+  const run = async (
+    status: BotStatusArtworkStatus,
+    input: { avatarImageBase64?: string; clear?: boolean },
+  ) => {
+    const request = { status, clear: input.clear === true };
+    restoreFocus.current = request;
+    setBusy(request);
+    setFailed((previous) => ({ ...previous, [status]: false }));
     try {
       await onSet(status, input);
     } catch {
-      setFailed(status);
+      setFailed((previous) => ({ ...previous, [status]: true }));
     } finally {
       setBusy(null);
     }
   };
 
   return (
-    <section className="mt-6 border-t border-[var(--border-subtle)] pt-4" aria-labelledby="bot-status-artwork-title">
-      <h3 id="bot-status-artwork-title" className="text-14 font-medium text-[var(--text-primary)]">
-        {t('bots.statusArtwork.title')}
-      </h3>
-      <p className="mt-1 text-12 text-[var(--text-secondary)]">{t('bots.statusArtwork.description')}</p>
-      <div className="mt-3 flex flex-col gap-2">
-        {BOT_STATUS_ARTWORK_STATUSES.map((status) => {
-          const custom = Boolean(bot.statusArtwork?.[status]);
-          return (
-            <div key={status} className="flex items-center gap-3">
-              <BotAvatar bot={bot} size="sm" status={status} />
-              <span className="w-20 shrink-0 text-13 text-[var(--text-primary)]">
-                {status === 'idle' ? t('bots.statusArtwork.idle') : t(`bots.avatarStatus.${status}`)}
-              </span>
-              <div className="ml-auto flex items-center gap-2">
-                {failed === status ? (
-                  <span className="text-12 text-[var(--error-fg)]">{t('bots.statusArtwork.failed')}</span>
-                ) : null}
-                <BotPortraitPicker
-                  disabled={disabled || busy !== null}
-                  onChange={(portrait) => void run(status, { avatarImageBase64: portrait.split(',')[1] })}
-                  trigger={
-                    <Button type="button" variant="secondary" size="sm" disabled={disabled || busy !== null}>
-                      {busy === status ? <Spinner size={12} /> : null}
-                      {custom ? t('bots.statusArtwork.replace') : t('bots.statusArtwork.choose')}
-                    </Button>
-                  }
-                />
-                {custom ? (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    tone="quiet"
-                    size="sm"
-                    disabled={disabled || busy !== null}
-                    onClick={() => void run(status, { clear: true })}
-                  >
-                    {t('bots.statusArtwork.clear')}
-                  </Button>
-                ) : null}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </section>
+    <SettingsDrawerScope>
+      <SettingsSection
+        className="mt-6"
+        titleId={`${id}-title`}
+        aria-labelledby={`${id}-title`}
+        title={t('bots.statusArtwork.title')}
+        description={t('bots.statusArtwork.description')}
+      >
+        <SettingsCard>
+          {BOT_STATUS_ARTWORK_STATUSES.map((status) => {
+            const custom = Boolean(bot.statusArtwork?.[status]);
+            const statusId = `${id}-${status}`;
+            const label =
+              status === 'idle' ? t('bots.statusArtwork.idle') : t(`bots.avatarStatus.${status}`);
+            const saving = busy?.status === status;
+            return (
+              <SettingsRow
+                key={status}
+                media
+                className="gap-2.5 px-3"
+                lead={<BotAvatar bot={bot} size="strip" status={status} />}
+                title={<span id={statusId}>{label}</span>}
+                hint={
+                  failed[status] ? (
+                    <span role="alert" className="text-[var(--text-danger)]">
+                      {t('bots.statusArtwork.failed')}
+                    </span>
+                  ) : custom ? (
+                    t('settings.defaults.customizedBadge')
+                  ) : undefined
+                }
+                trailing={
+                  <div className="ml-auto flex max-w-[58%] shrink-0 flex-wrap items-center justify-end gap-1">
+                    <BotPortraitPicker
+                      contextLabel={label}
+                      disabled={disabled || busy !== null}
+                      onChange={(portrait) =>
+                        void run(status, { avatarImageBase64: portrait.split(',')[1] })
+                      }
+                      trigger={
+                        <Button
+                          ref={(node) => {
+                            chooseButtons.current[status] = node;
+                          }}
+                          id={`${statusId}-choose`}
+                          aria-labelledby={`${statusId}-choose ${statusId}`}
+                          variant="secondary"
+                          size="sm"
+                          compact
+                          className={ACTION_CLASS}
+                          loading={saving && !busy?.clear}
+                          disabled={disabled || busy !== null}
+                        >
+                          {custom
+                            ? t('bots.statusArtwork.replace')
+                            : t('bots.statusArtwork.choose')}
+                        </Button>
+                      }
+                    />
+                    {custom ? (
+                      <Button
+                        ref={(node) => {
+                          resetButtons.current[status] = node;
+                        }}
+                        id={`${statusId}-reset`}
+                        aria-labelledby={`${statusId}-reset ${statusId}`}
+                        variant="secondary"
+                        tone="quiet"
+                        size="sm"
+                        compact
+                        className={ACTION_CLASS}
+                        loading={saving && busy?.clear === true}
+                        disabled={disabled || busy !== null}
+                        onClick={() => void run(status, { clear: true })}
+                      >
+                        {t('bots.statusArtwork.clear')}
+                      </Button>
+                    ) : null}
+                  </div>
+                }
+              />
+            );
+          })}
+        </SettingsCard>
+      </SettingsSection>
+    </SettingsDrawerScope>
   );
 }

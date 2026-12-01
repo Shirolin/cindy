@@ -11894,6 +11894,15 @@
       "done": "已完成",
       "unread": "未讀"
     },
+    "statusArtwork": {
+      "title": "夥伴狀態頭像",
+      "description": "為夥伴的六種狀態分別設定頭像。狀態變更時，側邊欄會自動換圖。",
+      "idle": "閒置",
+      "choose": "選擇圖片",
+      "replace": "更換圖片",
+      "clear": "恢復預設",
+      "failed": "未能儲存頭像"
+    },
     "workbench": {
       "ownedMark": "所屬夥伴：{{names}}",
       "createdMark": "由 {{names}} 建立",

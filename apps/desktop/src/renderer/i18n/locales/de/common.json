@@ -11942,6 +11942,15 @@
       "done": "Abgeschlossen",
       "unread": "Ungelesen"
     },
+    "statusArtwork": {
+      "title": "Statusavatare für Freunde",
+      "description": "Lege für jeden der sechs Zustände deines Freundes einen Avatar fest. Wenn sich der Zustand ändert, wechselt der Avatar in der Seitenleiste automatisch.",
+      "idle": "Inaktiv",
+      "choose": "Bild auswählen",
+      "replace": "Bild ändern",
+      "clear": "Standardbild wiederherstellen",
+      "failed": "Avatar konnte nicht gespeichert werden"
+    },
     "workbench": {
       "ownedMark": "Gehört zu {{names}}",
       "createdMark": "Erstellt von {{names}}",

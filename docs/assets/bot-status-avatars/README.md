@@ -1,14 +1,13 @@
 # 伙伴状态头像素材
 
-内置的状态头像在 `apps/desktop/src/renderer/assets/bot-status/*.png`（256×256，六个状态），
-未绑定自定义头像的伙伴按状态切换时用它。
+伙伴状态头像可以为伙伴的六种状态分别设置头像。状态变化时，侧栏会自动换图。
+桌面端打开伙伴设置，进入「资料 → 伙伴状态头像」即可设置。
 
-- `bust/` —— 定稿（B 组，半身特写）。内置头像由这里导出，改动时两边同步。
-- `fullbody/` —— 备选（A 组，全身表情包版），不打包，只作后续换风格时的参考。
-- `*-sheet.png` —— 两组六态总览图。
+当前内置的是以 Cindy 原头像为参考绘制的六张透明贴图，存放在
+`apps/desktop/src/renderer/assets/bot-status/`。导出时在四周留透明边距，把脸和状态道具保留在侧栏圆形裁切内。
+替换内置图后，用 `pnpm ui:check --page teammates-section --case status-avatar-contrast --theme all --engine electron`
+检查浅色、深色侧栏，并复核随图更新的像素快照。
 
-角色以 `apps/desktop/src/renderer/assets/bot-presets/cindy.png` 为垫图生成，
-发色（左蓝右珊瑚红）、金瞳、蓝耳环、米白外套 + 蓝背带裤保持一致；背景统一 `#12141a`。
-
-状态与表情约定：空闲（放松微笑）、正在工作（咬牙专注 + 汗滴）、已完成（竖拇指 + 星星）、
-需要关注（>< 哭脸 + 感叹）、待你确认（举手 + 问号）、未读（指红点 + 信封）。
+- `bust/` —— 上一版内置素材（B 组，半身特写）。
+- `fullbody/` —— 备选素材（A 组，全身表情包）。
+- `*-sheet.png` —— A、B 两组的六态总览。

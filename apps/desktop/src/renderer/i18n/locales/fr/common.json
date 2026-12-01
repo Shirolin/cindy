@@ -12034,6 +12034,15 @@
       "done": "Terminé",
       "unread": "Non lu"
     },
+    "statusArtwork": {
+      "title": "Avatars selon l’état de l’ami",
+      "description": "Choisissez un avatar pour chacun des six états de votre ami. Dans la barre latérale, l’avatar change automatiquement selon son état.",
+      "idle": "Au repos",
+      "choose": "Choisir une image",
+      "replace": "Changer l’image",
+      "clear": "Rétablir l’image par défaut",
+      "failed": "Impossible d’enregistrer l’avatar"
+    },
     "workbench": {
       "ownedMark": "Appartient à {{names}}",
       "createdMark": "Créé par {{names}}",

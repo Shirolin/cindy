@@ -11943,8 +11943,8 @@
       "unread": "Unread"
     },
     "statusArtwork": {
-      "title": "Status portraits",
-      "description": "While this buddy is idle, working, waiting for you, done, unread or in error, the picture below replaces the whole avatar.",
+      "title": "Buddy status avatars",
+      "description": "Set an avatar for each of your buddy’s six statuses. The sidebar updates the avatar automatically when the status changes.",
       "idle": "Idle",
       "choose": "Choose image",
       "replace": "Replace",

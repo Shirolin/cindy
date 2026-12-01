@@ -196,7 +196,11 @@ export function BotAvatar({ bot, size = 'md', className, status }: BotAvatarProp
           draggable={false}
           onError={() => setFailed((previous) => [...previous, statusArtwork])}
           data-bot-status-artwork={status}
-          className="pointer-events-none h-full w-full select-none rounded-full object-cover"
+          className={cn(
+            'pointer-events-none h-full w-full select-none rounded-full object-cover',
+            status && statusArtwork === STATUS_ARTWORK[status] &&
+              'outline outline-1 -outline-offset-1 outline-[color-mix(in_srgb,var(--text-primary)_48%,transparent)]',
+          )}
         />
       ) : visibleArtwork ? (
         <img

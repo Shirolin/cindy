@@ -12034,6 +12034,15 @@
       "done": "Concluído",
       "unread": "Não lido"
     },
+    "statusArtwork": {
+      "title": "Avatares de status do amigo",
+      "description": "Defina um avatar para cada um dos seis status do seu amigo. O avatar na barra lateral muda automaticamente quando o status muda.",
+      "idle": "Em repouso",
+      "choose": "Escolher imagem",
+      "replace": "Alterar imagem",
+      "clear": "Restaurar imagem padrão",
+      "failed": "Não foi possível salvar o avatar"
+    },
     "workbench": {
       "ownedMark": "Pertence a {{names}}",
       "createdMark": "Criado por {{names}}",

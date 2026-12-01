@@ -11894,6 +11894,15 @@
       "done": "完了",
       "unread": "未読"
     },
+    "statusArtwork": {
+      "title": "仲間の状態別アバター",
+      "description": "仲間の6つの状態ごとにアバターを設定できます。状態が変わると、サイドバーのアバターも自動で切り替わります。",
+      "idle": "待機中",
+      "choose": "画像を選ぶ",
+      "replace": "画像を変更",
+      "clear": "既定の画像に戻す",
+      "failed": "アバターを保存できませんでした"
+    },
     "workbench": {
       "ownedMark": "担当：{{names}}",
       "createdMark": "{{names}} が作成",
