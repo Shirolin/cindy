@@ -28,12 +28,12 @@ import { useEffect, useState } from 'react';
 import cindyPresetAvatar from '@/assets/bot-presets/cindy.png';
 // Bundled status portraits: the fallback whenever a Bot has no portrait for its
 // current status (see `status` below).
-import statusIdleArtwork from '@/assets/bot-status/idle.svg';
-import statusRunningArtwork from '@/assets/bot-status/running.svg';
-import statusDoneArtwork from '@/assets/bot-status/done.svg';
-import statusErrorArtwork from '@/assets/bot-status/error.svg';
-import statusAwaitingArtwork from '@/assets/bot-status/awaiting.svg';
-import statusUnreadArtwork from '@/assets/bot-status/unread.svg';
+import statusIdleArtwork from '@/assets/bot-status/idle.png';
+import statusRunningArtwork from '@/assets/bot-status/running.png';
+import statusDoneArtwork from '@/assets/bot-status/done.png';
+import statusErrorArtwork from '@/assets/bot-status/error.png';
+import statusAwaitingArtwork from '@/assets/bot-status/awaiting.png';
+import statusUnreadArtwork from '@/assets/bot-status/unread.png';
 // Upgrade failure/older remote-host fallback only; migrated profiles use cindy-media.
 import dashPresetAvatar from '../../../../resources/legacy-teammate-avatars/dash.png';
 import liziPresetAvatar from '../../../../resources/legacy-teammate-avatars/lizi.png';
