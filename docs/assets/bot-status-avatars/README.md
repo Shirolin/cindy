@@ -4,7 +4,8 @@
 桌面端打开伙伴设置，进入「资料 → 伙伴状态头像」即可设置。
 
 当前内置的是以 Cindy 原头像为参考绘制的六张透明贴图，存放在
-`apps/desktop/src/renderer/assets/bot-status/`。导出时在四周留透明边距，把脸和状态道具保留在侧栏圆形裁切内。
+`apps/desktop/src/renderer/assets/bot-status/`。发色以深黑为主，蓝色是冷光高光，红色只落在发丝外缘。
+导出时在四周留透明边距，把脸和状态道具保留在侧栏圆形裁切内。
 替换内置图后，用 `pnpm ui:check --page teammates-section --case status-avatar-contrast --theme all --engine electron`
 检查浅色、深色侧栏，并复核随图更新的像素快照。
 
