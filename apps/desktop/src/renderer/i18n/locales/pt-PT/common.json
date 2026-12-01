@@ -12041,7 +12041,9 @@
       "choose": "Escolher imagem",
       "replace": "Alterar imagem",
       "clear": "Repor imagem predefinida",
-      "failed": "Não foi possível guardar o avatar"
+      "failed": "Não foi possível guardar o avatar",
+      "breathingTitle": "Respiração do avatar durante o trabalho",
+      "breathingHint": "O avatar esbate-se suavemente enquanto o teu amigo trabalha. Desliga para o manter imóvel."
     },
     "workbench": {
       "ownedMark": "Pertence a {{names}}",

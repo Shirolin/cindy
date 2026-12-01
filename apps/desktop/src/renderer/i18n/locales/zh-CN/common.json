@@ -11901,7 +11901,9 @@
       "choose": "选择图片",
       "replace": "更换",
       "clear": "恢复默认",
-      "failed": "保存失败"
+      "failed": "保存失败",
+      "breathingTitle": "工作中头像呼吸",
+      "breathingHint": "伙伴正在工作时，头像会轻微明暗起伏。关闭后保持静止。"
     },
     "workbench": {
       "ownedMark": "归属 {{names}}",

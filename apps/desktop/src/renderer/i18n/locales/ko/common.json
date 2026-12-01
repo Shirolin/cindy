@@ -11901,7 +11901,9 @@
       "choose": "이미지 선택",
       "replace": "이미지 변경",
       "clear": "기본 이미지로 복원",
-      "failed": "아바타를 저장하지 못했습니다"
+      "failed": "아바타를 저장하지 못했습니다",
+      "breathingTitle": "작업 중 아바타 호흡",
+      "breathingHint": "동반자가 작업하는 동안 아바타가 천천히 밝아졌다 어두워집니다. 끄면 정지합니다."
     },
     "workbench": {
       "ownedMark": "담당: {{names}}",

@@ -11901,7 +11901,9 @@
       "choose": "画像を選ぶ",
       "replace": "画像を変更",
       "clear": "既定の画像に戻す",
-      "failed": "アバターを保存できませんでした"
+      "failed": "アバターを保存できませんでした",
+      "breathingTitle": "作業中のアバターの明滅",
+      "breathingHint": "仲間が作業している間、アバターがゆっくり明滅します。オフにすると静止します。"
     },
     "workbench": {
       "ownedMark": "担当：{{names}}",

@@ -8,6 +8,11 @@ import {
   SettingsRow,
   SettingsSection,
 } from '@/components/ui/settings-rows';
+import { Switch } from '@/components/ui/switch';
+import {
+  setStatusAvatarBreathing,
+  useStatusAvatarBreathing,
+} from '@/hooks/useStatusAvatarBreathing';
 import {
   BOT_STATUS_ARTWORK_STATUSES,
   type BotStatusArtworkStatus,
@@ -39,6 +44,7 @@ export function BotStatusArtworkFields({
 }) {
   const { t } = useTranslation();
   const id = useId();
+  const breathingEnabled = useStatusAvatarBreathing();
   const [busy, setBusy] = useState<{ status: BotStatusArtworkStatus; clear: boolean } | null>(null);
   const [failed, setFailed] = useState<Partial<Record<BotStatusArtworkStatus, boolean>>>({});
   const restoreFocus = useRef<{ status: BotStatusArtworkStatus; clear: boolean } | null>(null);
@@ -161,6 +167,17 @@ export function BotStatusArtworkFields({
               />
             );
           })}
+          <SettingsRow
+            title={<span id={`${id}-breathing`}>{t('bots.statusArtwork.breathingTitle')}</span>}
+            hint={t('bots.statusArtwork.breathingHint')}
+            trailing={
+              <Switch
+                checked={breathingEnabled}
+                onCheckedChange={(next) => setStatusAvatarBreathing(next)}
+                aria-labelledby={`${id}-breathing`}
+              />
+            }
+          />
         </SettingsCard>
       </SettingsSection>
     </SettingsDrawerScope>

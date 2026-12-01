@@ -11949,7 +11949,9 @@
       "choose": "Choose image",
       "replace": "Replace",
       "clear": "Use default",
-      "failed": "Couldn't save"
+      "failed": "Couldn't save",
+      "breathingTitle": "Breathing avatar while working",
+      "breathingHint": "The avatar dims gently while your buddy is working. Turn off to keep it still"
     },
     "workbench": {
       "ownedMark": "Belongs to {{names}}",

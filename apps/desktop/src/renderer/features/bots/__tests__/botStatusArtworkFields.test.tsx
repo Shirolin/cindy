@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { BotProfile } from '../botStore';
 import { BotStatusArtworkFields } from '../BotStatusArtworkFields';
+import { setStatusAvatarBreathing } from '@/hooks/useStatusAvatarBreathing';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -35,6 +36,21 @@ describe('Bot status artwork settings', () => {
     render(<BotStatusArtworkFields bot={bot} onSet={onSet} />);
     fireEvent.click(screen.getByText('bots.statusArtwork.clear'));
     await waitFor(() => expect(onSet).toHaveBeenCalledWith('running', { clear: true }));
+  });
+
+  it('remembers the breathing switch across mounts', async () => {
+    render(<BotStatusArtworkFields bot={bot} onSet={vi.fn(async () => {})} />);
+    const toggle = screen.getByRole('switch', { name: 'bots.statusArtwork.breathingTitle' });
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(toggle);
+    await waitFor(() => expect(localStorage.getItem('bots.statusAvatarBreathing')).toBe('false'));
+
+    cleanup();
+    render(<BotStatusArtworkFields bot={bot} onSet={vi.fn(async () => {})} />);
+    expect(
+      screen.getByRole('switch', { name: 'bots.statusArtwork.breathingTitle' }).getAttribute('aria-checked'),
+    ).toBe('false');
+    setStatusAvatarBreathing(true);
   });
 
   it('reports a failed save instead of pretending it worked', async () => {

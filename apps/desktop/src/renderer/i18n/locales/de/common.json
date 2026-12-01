@@ -11949,7 +11949,9 @@
       "choose": "Bild auswählen",
       "replace": "Bild ändern",
       "clear": "Standardbild wiederherstellen",
-      "failed": "Avatar konnte nicht gespeichert werden"
+      "failed": "Avatar konnte nicht gespeichert werden",
+      "breathingTitle": "Atmender Avatar bei der Arbeit",
+      "breathingHint": "Während dein Freund arbeitet, pulsiert der Avatar sanft. Ausschalten hält ihn still."
     },
     "workbench": {
       "ownedMark": "Gehört zu {{names}}",

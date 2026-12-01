@@ -11901,7 +11901,9 @@
       "choose": "择图",
       "replace": "易图",
       "clear": "复原图",
-      "failed": "头像未能储存"
+      "failed": "头像未能储存",
+      "breathingTitle": "作时头像呼吸",
+      "breathingHint": "同伴有作，头像微明微暗。关之则静。"
     },
     "workbench": {
       "ownedMark": "所属同伴：{{names}}",

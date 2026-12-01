@@ -12041,7 +12041,9 @@
       "choose": "Choisir une image",
       "replace": "Changer l’image",
       "clear": "Rétablir l’image par défaut",
-      "failed": "Impossible d’enregistrer l’avatar"
+      "failed": "Impossible d’enregistrer l’avatar",
+      "breathingTitle": "Respiration de l’avatar en cours de travail",
+      "breathingHint": "L’avatar s’estompe doucement pendant que votre ami travaille. Désactivez pour le garder immobile."
     },
     "workbench": {
       "ownedMark": "Appartient à {{names}}",

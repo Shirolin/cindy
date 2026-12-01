@@ -9,6 +9,14 @@
 替换内置图后，用 `pnpm ui:check --page teammates-section --case status-avatar-contrast --theme all --engine electron`
 检查浅色、深色侧栏，并复核随图更新的像素快照。
 
+状态变化时，新贴图在旧贴图上淡入（`--motion-fast`）；「工作中」按
+`status-artwork-breathing` 呼吸（同一节奏，下限 0.7，不像圆点那样淡到 0.3）；进入「已完成」
+时整枚头像弹一次（复用 §14.4 登记的 `status-done-pop`）。首帧不播任何动效，减弱动效下
+淡入、呼吸、弹跳全部停住，直接换图。呼吸可在这节设置里全局关闭
+（`bots.statusAvatarBreathing`，本机保存，默认开）。
+`pnpm ui:check --page bot-status-avatar --case all --theme all --engine electron`
+覆盖这几种表现，其中 `motion`、`done-pop` 两个 case 会临时关掉减少动效来跑真实动画。
+
 - `bust/` —— 上一版内置素材（B 组，半身特写）。
 - `fullbody/` —— 备选素材（A 组，全身表情包）。
 - `*-sheet.png` —— A、B 两组的六态总览。

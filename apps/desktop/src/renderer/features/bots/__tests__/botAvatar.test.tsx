@@ -18,10 +18,12 @@ import {
   normalizeBotAvatarHue,
 } from '../BotAvatar';
 import { resetCompanionAvatarCacheForTests } from '../companionAvatarCache';
+import { setStatusAvatarBreathing } from '@/hooks/useStatusAvatarBreathing';
 
 afterEach(() => {
   cleanup();
   resetCompanionAvatarCacheForTests();
+  setStatusAvatarBreathing(true);
   delete (window as { electronAPI?: unknown }).electronAPI;
 });
 
@@ -301,8 +303,58 @@ describe('Bot avatar status portraits', () => {
     const img = container.querySelector('img')!;
     expect(img.getAttribute('src')).toBe(own);
     fireEvent.error(img);
-    const next = container.querySelector('img');
+    // The fallback fades in over the broken portrait, so only the newest layer
+    // answers the status lookup.
+    const next = container.querySelector('img[data-bot-status-artwork="error"]');
     expect(next?.getAttribute('src')).not.toBe(own);
-    expect(next?.getAttribute('data-bot-status-artwork')).toBe('error');
+  });
+
+  it('cross-fades the old portrait under the new one, then drops it', () => {
+    const bot = { name: 'Miao', avatar: '🤖', avatarColor: 'violet' };
+    const { container, rerender } = render(<BotAvatar bot={bot} status="idle" />);
+    const layers = () => Array.from(container.querySelectorAll('img'));
+    expect(layers()).toHaveLength(1);
+
+    rerender(<BotAvatar bot={bot} status="running" />);
+    const [old, next] = layers();
+    expect(layers()).toHaveLength(2);
+    // The outgoing portrait stays painted and stops claiming the status.
+    expect(old?.getAttribute('data-bot-status-artwork')).toBeNull();
+    expect(next?.className).toContain('opacity-0');
+
+    fireEvent.load(next!);
+    expect(next?.className).toContain('status-artwork-in');
+    fireEvent.animationEnd(next!);
+    expect(layers()).toHaveLength(1);
+    expect(layers()[0]?.getAttribute('data-bot-status-artwork')).toBe('running');
+  });
+
+  it('breathes while running and holds still otherwise', () => {
+    const bot = { name: 'Miao', avatar: '🤖', avatarColor: 'violet' };
+    const { container, rerender } = render(<BotAvatar bot={bot} status="running" />);
+    expect(container.firstElementChild?.className).toContain('status-artwork-breathing');
+    rerender(<BotAvatar bot={bot} status="idle" />);
+    expect(container.firstElementChild?.className).not.toContain('status-artwork-breathing');
+  });
+
+  it('holds still when the breathing switch is off', () => {
+    setStatusAvatarBreathing(false);
+    const { container } = render(
+      <BotAvatar bot={{ name: 'Miao', avatar: '🤖', avatarColor: 'violet' }} status="running" />,
+    );
+    expect(container.firstElementChild?.className).not.toContain('status-artwork-breathing');
+    setStatusAvatarBreathing(true);
+  });
+
+  it('pops the avatar once on the way into done, never on first paint', () => {
+    const bot = { name: 'Miao', avatar: '🤖', avatarColor: 'violet' };
+    const { container, rerender } = render(<BotAvatar bot={bot} status="idle" />);
+    expect(container.firstElementChild?.className).not.toContain('status-artwork-done-pop');
+
+    rerender(<BotAvatar bot={bot} status="running" />);
+    rerender(<BotAvatar bot={bot} status="done" />);
+    expect(container.firstElementChild?.className).toContain('status-artwork-done-pop');
+    fireEvent.animationEnd(container.firstElementChild!);
+    expect(container.firstElementChild?.className).not.toContain('status-artwork-done-pop');
   });
 });

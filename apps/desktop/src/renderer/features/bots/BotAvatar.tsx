@@ -23,7 +23,10 @@ import { TEAMMATE_AVATAR, type TeammateStatus } from '@cindy/maker-shared/teamma
  * it renders as artwork too. Only a single grapheme is ever painted as text.
  */
 import { rewriteToRemoteMediaOrigin } from '@/../shared/remoteMediaUrl';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+
+import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useStatusAvatarBreathing } from '@/hooks/useStatusAvatarBreathing';
 
 import cindyPresetAvatar from '@/assets/bot-presets/cindy.png';
 // Bundled status portraits: the fallback whenever a Bot has no portrait for its
@@ -175,12 +178,75 @@ export function BotAvatar({ bot, size = 'md', className, status }: BotAvatarProp
       ].filter((value): value is string => !!value)
     : [];
   const statusArtwork = statusCandidates.find((candidate) => !failed.includes(candidate)) ?? null;
+
+  // Status portraits cross-fade in place: `shown` is the layer the user sees,
+  // `entering` fades in over it once the image is decodable. The first paint is
+  // always static — page entry, screenshots and a fresh row must never catch a
+  // half-faded face. Reduced motion swaps immediately.
+  const reducedMotion = useReducedMotion();
+  const breathingEnabled = useStatusAvatarBreathing();
+  const [shown, setShown] = useState<string | null>(statusArtwork);
+  const [entering, setEntering] = useState<string | null>(null);
+  const [enteringLoaded, setEnteringLoaded] = useState(false);
+  const [popping, setPopping] = useState(false);
+  const requested = useRef<string | null>(statusArtwork);
+  if (requested.current !== statusArtwork) {
+    const previous = requested.current;
+    requested.current = statusArtwork;
+    setEnteringLoaded(false);
+    if (!statusArtwork) {
+      setShown(null);
+      setEntering(null);
+    } else if (previous === null || reducedMotion) {
+      setShown(statusArtwork);
+      setEntering(null);
+    } else if (statusArtwork !== shown) {
+      setEntering(statusArtwork);
+      if (status === 'done') setPopping(true);
+    }
+  }
+  // The fade hands over to the incoming layer once its animation ends. A native
+  // listener is used because React only wires `onAnimationEnd` when the runtime
+  // exposes AnimationEvent, and the same handler must also fire for a reused node.
+  const enteringLayer = useRef<HTMLImageElement | null>(null);
+  useEffect(() => {
+    const node = enteringLayer.current;
+    if (!entering || !enteringLoaded || !node) return;
+    const settle = () => {
+      setShown(entering);
+      setEntering(null);
+      setEnteringLoaded(false);
+    };
+    node.addEventListener('animationend', settle);
+    return () => node.removeEventListener('animationend', settle);
+  }, [entering, enteringLoaded]);
+
+  const root = useRef<HTMLSpanElement | null>(null);
+  useEffect(() => {
+    const node = root.current;
+    if (!popping || !node) return;
+    const settle = (event: AnimationEvent) => {
+      if (event.target === node) setPopping(false);
+    };
+    node.addEventListener('animationend', settle);
+    return () => node.removeEventListener('animationend', settle);
+  }, [popping]);
+
+  const artworkLayers: Array<{ src: string; current: boolean; entering: boolean }> = [];
+  if (shown) artworkLayers.push({ src: shown, current: !entering, entering: false });
+  if (entering) artworkLayers.push({ src: entering, current: true, entering: true });
   return (
     <span
+      ref={root}
       aria-hidden
       className={cn(
-        'inline-flex shrink-0 select-none items-center justify-center overflow-hidden rounded-full leading-none',
+        'relative inline-flex shrink-0 select-none items-center justify-center overflow-hidden rounded-full leading-none',
         SIZE_CLASSES[size],
+        // Running breathes on the sidebar's running loop, with a narrower range:
+        // a portrait dipping to the dot's 0.3 reads as a broken image. The
+        // global switch keeps it still for people who dislike the pulsing.
+        status === 'running' && breathingEnabled && 'status-artwork-breathing',
+        popping && 'status-artwork-done-pop',
         className,
       )}
       // Kept even for artwork: the hue is what shows through while the bundled
@@ -188,20 +254,36 @@ export function BotAvatar({ bot, size = 'md', className, status }: BotAvatarProp
       style={{ backgroundColor: botAvatarHueToken(bot.avatarColor),
         ...((size === 'row' || size === 'strip') ? { width: TEAMMATE_AVATAR[size], height: TEAMMATE_AVATAR[size] } : {}) }}
     >
-      {statusArtwork ? (
-        <img
-          referrerPolicy="no-referrer"
-          src={statusArtwork}
-          alt=""
-          draggable={false}
-          onError={() => setFailed((previous) => [...previous, statusArtwork])}
-          data-bot-status-artwork={status}
-          className={cn(
-            'pointer-events-none h-full w-full select-none rounded-full object-cover',
-            status && statusArtwork === STATUS_ARTWORK[status] &&
-              'outline outline-1 -outline-offset-1 outline-[color-mix(in_srgb,var(--text-primary)_48%,transparent)]',
-          )}
-        />
+      {artworkLayers.length > 0 ? (
+        <span className="absolute inset-0">
+          {artworkLayers.map((layer) => (
+            <img
+              key={layer.src}
+              ref={layer.entering ? enteringLayer : undefined}
+              referrerPolicy="no-referrer"
+              src={layer.src}
+              alt=""
+              draggable={false}
+              onError={() =>
+                setFailed((previous) =>
+                  previous.includes(layer.src) ? previous : [...previous, layer.src],
+                )
+              }
+              // The incoming layer stays transparent until the file can be
+              // decoded, so a slow portrait never flashes blank over the old one.
+              onLoad={layer.entering ? () => setEnteringLoaded(true) : undefined}
+              // Only the newest layer answers status lookups, so the outgoing
+              // one cannot shadow it in queries or pixel snapshots.
+              data-bot-status-artwork={layer.current ? status : undefined}
+              className={cn(
+                'pointer-events-none absolute inset-0 h-full w-full select-none rounded-full object-cover',
+                layer.entering && (enteringLoaded ? 'status-artwork-in' : 'opacity-0'),
+                status && layer.src === STATUS_ARTWORK[status] &&
+                  'outline outline-1 -outline-offset-1 outline-[color-mix(in_srgb,var(--text-primary)_48%,transparent)]',
+              )}
+            />
+          ))}
+        </span>
       ) : visibleArtwork ? (
         <img
           referrerPolicy="no-referrer"
