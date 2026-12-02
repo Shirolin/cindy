@@ -276,6 +276,30 @@ describe('Bot avatar status portraits', () => {
     }
   });
 
+  it('animates the bundled portrait, and holds still under reduced motion', () => {
+    const bot = { name: 'Miao', avatar: '🤖', avatarColor: 'violet' };
+    const still = render(<BotAvatar bot={bot} status="idle" />);
+    expect(still.container.querySelector('img')?.getAttribute('src')).toMatch(/\.webp$/);
+    still.unmount();
+
+    const previous = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: String(query).includes('prefers-reduced-motion'),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia;
+    try {
+      const reduced = render(<BotAvatar bot={bot} status="idle" />);
+      expect(reduced.container.querySelector('img')?.getAttribute('src')).toMatch(/\.png$/);
+    } finally {
+      window.matchMedia = previous;
+    }
+  });
+
   it('shows the ordinary avatar when no status is given', () => {
     const { container } = render(<BotAvatar bot={{ name: 'Miao', avatar: '🤖', avatarColor: 'violet' }} />);
     expect(container.querySelector('[data-bot-status-artwork]')).toBeNull();

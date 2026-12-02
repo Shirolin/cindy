@@ -30,13 +30,20 @@ import { useStatusAvatarBreathing } from '@/hooks/useStatusAvatarBreathing';
 
 import cindyPresetAvatar from '@/assets/bot-presets/cindy.png';
 // Bundled status portraits: the fallback whenever a Bot has no portrait for its
-// current status (see `status` below).
+// current status (see `status` below). The still PNG is also the reduced-motion
+// and pre-load state; the animated WebP takes over when motion is allowed.
 import statusIdleArtwork from '@/assets/bot-status/idle.png';
 import statusRunningArtwork from '@/assets/bot-status/running.png';
 import statusDoneArtwork from '@/assets/bot-status/done.png';
 import statusErrorArtwork from '@/assets/bot-status/error.png';
 import statusAwaitingArtwork from '@/assets/bot-status/awaiting.png';
 import statusUnreadArtwork from '@/assets/bot-status/unread.png';
+import statusIdleAnimation from '@/assets/bot-status/idle.webp';
+import statusRunningAnimation from '@/assets/bot-status/running.webp';
+import statusDoneAnimation from '@/assets/bot-status/done.webp';
+import statusErrorAnimation from '@/assets/bot-status/error.webp';
+import statusAwaitingAnimation from '@/assets/bot-status/awaiting.webp';
+import statusUnreadAnimation from '@/assets/bot-status/unread.webp';
 // Upgrade failure/older remote-host fallback only; migrated profiles use cindy-media.
 import dashPresetAvatar from '../../../../resources/legacy-teammate-avatars/dash.png';
 import liziPresetAvatar from '../../../../resources/legacy-teammate-avatars/lizi.png';
@@ -88,6 +95,24 @@ const STATUS_ARTWORK: Readonly<Record<TeammateStatus, string>> = {
   awaiting: statusAwaitingArtwork,
   unread: statusUnreadArtwork,
 };
+
+// Same portraits, animated. Only the bundled set moves; a Bot's own uploaded
+// portrait stays whatever it uploaded.
+const STATUS_ANIMATION: Readonly<Record<TeammateStatus, string>> = {
+  idle: statusIdleAnimation,
+  running: statusRunningAnimation,
+  done: statusDoneAnimation,
+  error: statusErrorAnimation,
+  awaiting: statusAwaitingAnimation,
+  unread: statusUnreadAnimation,
+};
+
+// Every bundled portrait, still or animated. Used where the component needs to
+// recognise "this layer is our own artwork" without caring which variant.
+const BUNDLED_STATUS_SOURCES: ReadonlySet<string> = new Set([
+  ...Object.values(STATUS_ARTWORK),
+  ...Object.values(STATUS_ANIMATION),
+]);
 
 const SIZE_CLASSES = {
   /** 20px — the ContentHeader lockup, where the mark sits next to 13px text. */
@@ -169,12 +194,16 @@ export function BotAvatar({ bot, size = 'md', className, status }: BotAvatarProp
   // The Bot's own portrait for this status first; a broken or missing one falls
   // back to the bundled portrait rather than the ordinary avatar.
   const ownStatusArtwork = status ? bot.statusArtwork?.[status] ?? null : null;
+  // Motion is opt-out: the animated portrait is the default, and asking for
+  // reduced motion falls back to the still PNG of the same drawing.
+  const reducedMotion = useReducedMotion();
+  const bundledStatusArtwork = status ? (reducedMotion ? STATUS_ARTWORK : STATUS_ANIMATION)[status] : null;
   const statusCandidates = status
     ? [
         ownStatusArtwork
           ? rewriteToRemoteMediaOrigin(ownStatusArtwork, bot.deviceId ? { kind: 'device', deviceId: bot.deviceId } : undefined)
           : null,
-        STATUS_ARTWORK[status],
+        bundledStatusArtwork,
       ].filter((value): value is string => !!value)
     : [];
   const statusArtwork = statusCandidates.find((candidate) => !failed.includes(candidate)) ?? null;
@@ -183,7 +212,6 @@ export function BotAvatar({ bot, size = 'md', className, status }: BotAvatarProp
   // `entering` fades in over it once the image is decodable. The first paint is
   // always static — page entry, screenshots and a fresh row must never catch a
   // half-faded face. Reduced motion swaps immediately.
-  const reducedMotion = useReducedMotion();
   const breathingEnabled = useStatusAvatarBreathing();
   const [shown, setShown] = useState<string | null>(statusArtwork);
   const [entering, setEntering] = useState<string | null>(null);
@@ -278,7 +306,7 @@ export function BotAvatar({ bot, size = 'md', className, status }: BotAvatarProp
               className={cn(
                 'pointer-events-none absolute inset-0 h-full w-full select-none rounded-full object-cover',
                 layer.entering && (enteringLoaded ? 'status-artwork-in' : 'opacity-0'),
-                status && layer.src === STATUS_ARTWORK[status] &&
+                status && BUNDLED_STATUS_SOURCES.has(layer.src) &&
                   'outline outline-1 -outline-offset-1 outline-[color-mix(in_srgb,var(--text-primary)_48%,transparent)]',
               )}
             />
