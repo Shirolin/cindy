@@ -94,6 +94,36 @@ describe('Bot avatar profile transaction', () => {
     });
     expect(db.prepare('SELECT id FROM media_refs WHERE ref_id = ?').all('bot-1')).toEqual([]);
   });
+  it('swaps the whole status portrait set and its references in one transaction', () => {
+    db.exec("ALTER TABLE bot_profiles ADD COLUMN status_artwork TEXT NOT NULL DEFAULT ''");
+    db.prepare("INSERT INTO media_refs VALUES ('status-old', ?, 'bot-status-artwork', 'bot-1', 'user', 1)").run(HASH_A);
+    const next = JSON.stringify({ running: `cindy-media://blobs/${HASH_B}.png` });
+    update({
+      statusArtwork: next,
+      botStatusArtworkRefs: [{ id: 'status-new', hash: HASH_B, createdAt: 4 }],
+    });
+    expect(db.prepare("SELECT status_artwork FROM bot_profiles WHERE id = 'bot-1'").get()).toEqual({
+      status_artwork: next,
+    });
+    expect(db.prepare("SELECT id, ref_id FROM media_refs WHERE ref_kind = 'bot-status-artwork'").all()).toEqual([
+      { id: 'status-new', ref_id: 'bot-1' },
+    ]);
+    // The ordinary avatar reference is untouched by a status portrait edit.
+    expect(db.prepare("SELECT id FROM media_refs WHERE ref_kind = 'bot-avatar'").all()).toEqual([
+      { id: 'old-ref' },
+    ]);
+  });
+
+  it('drops every status portrait reference when the set is emptied', () => {
+    db.exec("ALTER TABLE bot_profiles ADD COLUMN status_artwork TEXT NOT NULL DEFAULT ''");
+    db.prepare("INSERT INTO media_refs VALUES ('status-old', ?, 'bot-status-artwork', 'bot-1', 'user', 1)").run(HASH_A);
+    update({ statusArtwork: '', botStatusArtworkRefs: [] });
+    expect(db.prepare("SELECT status_artwork FROM bot_profiles WHERE id = 'bot-1'").get()).toEqual({
+      status_artwork: '',
+    });
+    expect(db.prepare("SELECT id FROM media_refs WHERE ref_kind = 'bot-status-artwork'").all()).toEqual([]);
+  });
+
   it('creates the profile and image reference atomically, rolling both back on reference failure', () => {
     db.exec(`
       ALTER TABLE bot_profiles ADD COLUMN description TEXT;

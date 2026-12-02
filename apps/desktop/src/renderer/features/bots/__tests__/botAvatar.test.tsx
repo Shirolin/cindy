@@ -18,10 +18,12 @@ import {
   normalizeBotAvatarHue,
 } from '../BotAvatar';
 import { resetCompanionAvatarCacheForTests } from '../companionAvatarCache';
+import { setStatusAvatarBreathing } from '@/hooks/useStatusAvatarBreathing';
 
 afterEach(() => {
   cleanup();
   resetCompanionAvatarCacheForTests();
+  setStatusAvatarBreathing(true);
   delete (window as { electronAPI?: unknown }).electronAPI;
 });
 
@@ -256,5 +258,127 @@ describe('Local copies of avatars held elsewhere', () => {
     const resolve = install(async () => copy);
     render(<BotAvatar bot={{ name: 'Miao', avatar: managed, deviceId: 'laptop', avatarColor: 'violet' }} />);
     await vi.waitFor(() => expect(resolve).toHaveBeenCalledWith({ avatar: managed, deviceId: 'laptop' }));
+  });
+});
+
+describe('Bot avatar status portraits', () => {
+  const STATUSES = ['idle', 'running', 'done', 'error', 'awaiting', 'unread'] as const;
+
+  it('paints a bundled portrait for every status', () => {
+    for (const status of STATUSES) {
+      const { container, unmount } = render(
+        <BotAvatar bot={{ name: 'Miao', avatar: '🤖', avatarColor: 'violet' }} status={status} />,
+      );
+      const img = container.querySelector('img');
+      expect(img?.getAttribute('data-bot-status-artwork')).toBe(status);
+      expect(img?.getAttribute('src')).toBeTruthy();
+      unmount();
+    }
+  });
+
+  it('animates the bundled portrait, and holds still under reduced motion', () => {
+    const bot = { name: 'Miao', avatar: '🤖', avatarColor: 'violet' };
+    const still = render(<BotAvatar bot={bot} status="idle" />);
+    expect(still.container.querySelector('img')?.getAttribute('src')).toMatch(/\.webp$/);
+    still.unmount();
+
+    const previous = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: String(query).includes('prefers-reduced-motion'),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia;
+    try {
+      const reduced = render(<BotAvatar bot={bot} status="idle" />);
+      expect(reduced.container.querySelector('img')?.getAttribute('src')).toMatch(/\.png$/);
+    } finally {
+      window.matchMedia = previous;
+    }
+  });
+
+  it('shows the ordinary avatar when no status is given', () => {
+    const { container } = render(<BotAvatar bot={{ name: 'Miao', avatar: '🤖', avatarColor: 'violet' }} />);
+    expect(container.querySelector('[data-bot-status-artwork]')).toBeNull();
+  });
+
+  it('prefers the Bot\'s own portrait for the current status', () => {
+    const own = `cindy-media://blobs/${'e'.repeat(64)}.png`;
+    const { container } = render(
+      <BotAvatar
+        bot={{ name: 'Miao', avatar: '🤖', avatarColor: 'violet', statusArtwork: { running: own } }}
+        status="running"
+      />,
+    );
+    expect(container.querySelector('img')?.getAttribute('src')).toBe(own);
+  });
+
+  it('falls back to the bundled portrait when the Bot\'s own image fails', () => {
+    const own = `cindy-media://blobs/${'f'.repeat(64)}.png`;
+    const { container } = render(
+      <BotAvatar
+        bot={{ name: 'Miao', avatar: '🤖', avatarColor: 'violet', statusArtwork: { error: own } }}
+        status="error"
+      />,
+    );
+    const img = container.querySelector('img')!;
+    expect(img.getAttribute('src')).toBe(own);
+    fireEvent.error(img);
+    // The fallback fades in over the broken portrait, so only the newest layer
+    // answers the status lookup.
+    const next = container.querySelector('img[data-bot-status-artwork="error"]');
+    expect(next?.getAttribute('src')).not.toBe(own);
+  });
+
+  it('cross-fades the old portrait under the new one, then drops it', () => {
+    const bot = { name: 'Miao', avatar: '🤖', avatarColor: 'violet' };
+    const { container, rerender } = render(<BotAvatar bot={bot} status="idle" />);
+    const layers = () => Array.from(container.querySelectorAll('img'));
+    expect(layers()).toHaveLength(1);
+
+    rerender(<BotAvatar bot={bot} status="running" />);
+    const [old, next] = layers();
+    expect(layers()).toHaveLength(2);
+    // The outgoing portrait stays painted and stops claiming the status.
+    expect(old?.getAttribute('data-bot-status-artwork')).toBeNull();
+    expect(next?.className).toContain('opacity-0');
+
+    fireEvent.load(next!);
+    expect(next?.className).toContain('status-artwork-in');
+    fireEvent.animationEnd(next!);
+    expect(layers()).toHaveLength(1);
+    expect(layers()[0]?.getAttribute('data-bot-status-artwork')).toBe('running');
+  });
+
+  it('breathes while running and holds still otherwise', () => {
+    const bot = { name: 'Miao', avatar: '🤖', avatarColor: 'violet' };
+    const { container, rerender } = render(<BotAvatar bot={bot} status="running" />);
+    expect(container.firstElementChild?.className).toContain('status-artwork-breathing');
+    rerender(<BotAvatar bot={bot} status="idle" />);
+    expect(container.firstElementChild?.className).not.toContain('status-artwork-breathing');
+  });
+
+  it('holds still when the breathing switch is off', () => {
+    setStatusAvatarBreathing(false);
+    const { container } = render(
+      <BotAvatar bot={{ name: 'Miao', avatar: '🤖', avatarColor: 'violet' }} status="running" />,
+    );
+    expect(container.firstElementChild?.className).not.toContain('status-artwork-breathing');
+    setStatusAvatarBreathing(true);
+  });
+
+  it('pops the avatar once on the way into done, never on first paint', () => {
+    const bot = { name: 'Miao', avatar: '🤖', avatarColor: 'violet' };
+    const { container, rerender } = render(<BotAvatar bot={bot} status="idle" />);
+    expect(container.firstElementChild?.className).not.toContain('status-artwork-done-pop');
+
+    rerender(<BotAvatar bot={bot} status="running" />);
+    rerender(<BotAvatar bot={bot} status="done" />);
+    expect(container.firstElementChild?.className).toContain('status-artwork-done-pop');
+    fireEvent.animationEnd(container.firstElementChild!);
+    expect(container.firstElementChild?.className).not.toContain('status-artwork-done-pop');
   });
 });

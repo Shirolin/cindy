@@ -6,6 +6,7 @@ import type { BotModelRoute } from '../../../shared/botModelChain';
 import type { ConversationSearchResponse } from '../../../shared/conversationSearch';
 import type { BotSkillSummary } from '../../../shared/botSkill';
 import type { BotProfile, BotProfileUpdatePatch } from './botStore';
+import type { BotStatusArtworkStatus } from '../../../shared/botStatusArtwork';
 
 export type BotCapabilityKind = 'skill' | 'mcp' | 'toolset';
 export type BotCapabilityEntry = {
@@ -45,6 +46,8 @@ export interface BotSettingsTarget {
     update(botId: string, patch: BotProfileUpdatePatch): Promise<BotProfile>;
     /** Gallery / uploaded image bytes; omitted bytes open the native chooser (local only). */
     chooseAvatar(botId: string, avatarImageBase64?: string): Promise<BotProfile | null>;
+    /** Per-status portrait; absent when the teammate's computer is older or remote. */
+    setStatusArtwork?(botId: string, status: BotStatusArtworkStatus, input: { avatarImageBase64?: string; clear?: boolean }): Promise<BotProfile | null>;
     retryInvitation(botId: string): Promise<void>;
   };
   lifecycle: { run(request: BotLifecycleActionRequest): Promise<BotLifecycleActionResult> };

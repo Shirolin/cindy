@@ -11992,6 +11992,17 @@
       "done": "Completed",
       "unread": "Unread"
     },
+    "statusArtwork": {
+      "title": "Buddy status avatars",
+      "description": "Set an avatar for each of your buddy’s six statuses. The sidebar updates the avatar automatically when the status changes.",
+      "idle": "Idle",
+      "choose": "Choose image",
+      "replace": "Replace",
+      "clear": "Use default",
+      "failed": "Couldn't save",
+      "breathingTitle": "Breathing avatar while working",
+      "breathingHint": "The avatar dims gently while your buddy is working. Turn off to keep it still"
+    },
     "workbench": {
       "ownedMark": "Belongs to {{names}}",
       "createdMark": "Created by {{names}}",

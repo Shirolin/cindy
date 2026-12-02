@@ -420,6 +420,26 @@ function botsUpdateProfile(db: Database.Database, args: unknown): { currentVersi
   if (avatarRef && p.avatar === undefined) {
     throw new Error('botAvatarRef requires an avatar address');
   }
+  // Status portraits are replaced as a set: the caller sends the new JSON plus one
+  // reference per surviving image, and the transaction swaps both together.
+  const statusArtworkRefs = p.botStatusArtworkRefs === undefined ? null
+    : Array.isArray(p.botStatusArtworkRefs)
+      ? p.botStatusArtworkRefs.map((raw) => {
+          const ref = asRecord(raw, 'botStatusArtworkRefs[]');
+          const hash = expectString(ref.hash, 'botStatusArtworkRefs.hash');
+          if (!/^[0-9a-f]{64}$/.test(hash)) throw new Error('botStatusArtworkRefs.hash is invalid');
+          return {
+            id: expectString(ref.id, 'botStatusArtworkRefs.id'),
+            hash,
+            createdAt: expectNumber(ref.createdAt, 'botStatusArtworkRefs.createdAt'),
+          };
+        })
+      : (() => {
+          throw new Error('botStatusArtworkRefs must be an array');
+        })();
+  if (statusArtworkRefs && p.statusArtwork === undefined) {
+    throw new Error('botStatusArtworkRefs requires a statusArtwork address');
+  }
   if (p.clearScheduledModelBaseline !== undefined && typeof p.clearScheduledModelBaseline !== 'boolean') {
     throw new Error('clearScheduledModelBaseline must be a boolean');
   }
@@ -445,7 +465,7 @@ function botsUpdateProfile(db: Database.Database, args: unknown): { currentVersi
     const values: unknown[] = p.preserveUpdatedAt === true ? [] : [now];
     for (const [key, column] of [
       ['displayName', 'display_name'], ['description', 'description'], ['avatar', 'avatar'],
-      ['avatarColor', 'avatar_color'], ['status', 'status'],
+      ['avatarColor', 'avatar_color'], ['status', 'status'], ['statusArtwork', 'status_artwork'],
     ] as const) {
       if (p[key] !== undefined) {
         fields.push(`${column} = ?`);
@@ -520,6 +540,13 @@ function botsUpdateProfile(db: Database.Database, args: unknown): { currentVersi
         .run(id, refId);
     } else if (clearAvatarRefs) {
       db.prepare("DELETE FROM media_refs WHERE ref_kind = 'bot-avatar' AND ref_id = ?").run(id);
+    }
+    if (statusArtworkRefs) {
+      db.prepare("DELETE FROM media_refs WHERE ref_kind = 'bot-status-artwork' AND ref_id = ?").run(id);
+      const insertRef = db.prepare(`INSERT INTO media_refs
+        (id, hash, ref_kind, ref_id, origin_kind, created_at)
+        VALUES (?, ?, 'bot-status-artwork', ?, 'user', ?)`);
+      for (const ref of statusArtworkRefs) insertRef.run(ref.id, ref.hash, id, ref.createdAt);
     }
     // The canonical chat is the buddy. A later rename must replace the name
     // captured when the template was installed, or hand-off chips keep the old one.
@@ -1371,9 +1398,10 @@ function botsDeleteProfile(
       "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'media_refs'",
     ).get());
     if (hasMediaRefs) {
-      // The profile row and its private avatar reference are one deletion unit.
-      // A process crash can no longer leave user-owned media permanently pinned.
-      db.prepare("DELETE FROM media_refs WHERE ref_kind = 'bot-avatar' AND ref_id = ?")
+      // The profile row and its private avatar / status-portrait references are
+      // one deletion unit. A process crash can no longer leave user-owned media
+      // permanently pinned.
+      db.prepare("DELETE FROM media_refs WHERE ref_kind IN ('bot-avatar', 'bot-status-artwork') AND ref_id = ?")
         .run(botId);
     }
     const deleted = db.prepare("DELETE FROM bot_profiles WHERE id = ? AND status = 'archived'")

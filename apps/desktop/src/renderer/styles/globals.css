@@ -1480,6 +1480,7 @@ body.resizing-pane [data-ghost-webview] {
 /* .status-bar-shimmer 已 cadenced 化为一次性动画(2026-08-07),按「一次性动画
    不得纳入冻结清单」原则移出 —— 冻在中途帧会让状态栏停在半暗。 */
 [data-app-hidden='true'] .session-status-breathing,
+[data-app-hidden='true'] .status-artwork-breathing,
 [data-app-hidden='true'] .thinking-dot,
 [data-app-hidden='true'] .ghost-card-sweep,
 [data-app-hidden='true'] .summon-seal-spin,
@@ -1722,6 +1723,52 @@ body.resizing-pane [data-ghost-webview] {
   }
   100% {
     transform: scale(1);
+  }
+}
+
+/* 伙伴状态头像切换(DESIGN.md §14.4):新贴图在旧贴图上淡入,只在状态真正
+   变化时挂载,首帧静态;动画结束由组件收回旧层。时长走 fast 档。 */
+@keyframes status-artwork-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.status-artwork-in {
+  animation: status-artwork-in var(--motion-fast) var(--motion-ease-out) both;
+}
+
+/* Done 语义:整枚头像弹一次,复用上面登记的 status-done-pop 曲线。 */
+.status-artwork-done-pop {
+  animation: status-done-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* Running 呼吸的头像档:同一语义与节奏,但下限从圆点的 0.3 收到 0.7 ——
+   整个人像淡到 0.3 会被读成图片坏了(用户 2026-12 反馈)。不能复用
+   session-breathing 的原因就是区间写死在 keyframes 里,无法只换幅度。 */
+@keyframes status-artwork-breathing {
+  0%,
+  100% {
+    opacity: 0.7;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.status-artwork-breathing {
+  animation: status-artwork-breathing 1.5s ease-in-out infinite;
+  will-change: opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-artwork-in,
+  .status-artwork-done-pop,
+  .status-artwork-breathing,
+  /* 侧栏运行圆点的呼吸同样停住(此前漏登记)。 */
+  .session-status-breathing {
+    animation: none;
   }
 }
 

@@ -15,6 +15,7 @@ not interaction tiers; do not reuse them.
 
 | Indicator | Where | Motion | Reduced motion |
 | --- | --- | --- | --- |
+| Working teammate portrait | `.status-artwork-breathing` in `BotAvatar` | Uses the Running breathing rhythm with a narrower opacity range so the portrait remains legible. The avatar breathing setting controls the loop. | Static |
 | Voice "refining" caret and microphone level bars (D-05, **SVG exception**) | `[data-voice-spinner-arc]` / `[data-voice-mic-bar]` in `globals.css`, used by the composer voice caret and `VoiceInputMicWaveIcon` | The caret arc rotates inside its fixed `<svg>` on `--motion-spinner-cycle` (1000ms, linear; was 0.9s). The three bars scale (0.4 ↔ 1) and fade (0.5 ↔ 1) over 1.1s ease-in-out, staggered 0.18s. The arc turns only while refining, the bars only while listening. | Static |
 | Composer Stop working glow | `.composer-send-beam*` in `globals.css`, inside `SendButton` while an AI turn runs (main or secondary Stop) | A rim beam, inner glow and blurred bloom clipped to the button turn once every 5s, linear; each layer rotates by `transform` and its colour layer counter-rotates, so the beam travels over fixed colours (compositor-only). Fades in over 2 × `--motion-enter` after `--motion-fast`; when the turn ends it keeps turning while fading out over 2 × `--motion-base`. Colours in §2 | Static glow |
 | Thinking dots | `.thinking-dot` in `ThinkingCard` (Mobile mirrors it in `ThinkingDots.tsx`) | Three dots brighten in turn, `thinking-dot-wave` 1.2s ease-in-out, opacity 0.25 ↔ 1, staggered 0.2s | Static |

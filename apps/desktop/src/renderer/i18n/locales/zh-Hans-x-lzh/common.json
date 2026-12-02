@@ -11944,6 +11944,17 @@
       "done": "已毕",
       "unread": "未阅"
     },
+    "statusArtwork": {
+      "title": "同伴状态头像",
+      "description": "同伴有六态，可各设头像。其态一变，侧栏即自换其像。",
+      "idle": "闲暇",
+      "choose": "择图",
+      "replace": "易图",
+      "clear": "复原图",
+      "failed": "头像未能储存",
+      "breathingTitle": "作时头像呼吸",
+      "breathingHint": "同伴有作，头像微明微暗。关之则静。"
+    },
     "workbench": {
       "ownedMark": "所属同伴：{{names}}",
       "createdMark": "{{names}} 所立",

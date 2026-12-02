@@ -1,4 +1,9 @@
 import { isManagedBotAvatarUrl } from '../../../shared/botAvatarValue';
+import {
+  normalizeBotStatusArtwork,
+  type BotStatusArtwork,
+  type BotStatusArtworkStatus,
+} from '../../../shared/botStatusArtwork';
 import { readCachedBotWelcomeContext } from './botWelcomeContext';
 import { getEffectiveLocale } from '@/lib/localePreference';
 import { isModelEnabled, getModelVisibilityVersion } from '@/state/modelVisibilityPrefs';
@@ -196,6 +201,8 @@ export interface BotProfile {
   userContextSource?: string;
   avatar: string;
   avatarColor: string;
+  /** Bot-chosen portrait per status; empty when it only has the ordinary avatar. */
+  statusArtwork?: BotStatusArtwork;
   enabled: boolean;
   /** Roster-only visibility; hidden Bots keep running and remain mentionable. */
   hiddenAt?: number | null;
@@ -651,6 +658,7 @@ export function normalizeDbProfile(value: unknown): BotProfile | null {
     templateId: typeof item.templateId === 'string' ? item.templateId : undefined,
     avatar: typeof item.avatar === 'string' ? item.avatar : '🤖',
     avatarColor: typeof item.avatarColor === 'string' ? item.avatarColor : 'violet',
+    statusArtwork: normalizeBotStatusArtwork(item.statusArtwork),
     enabled: item.enabled !== false,
     hiddenAt:
       typeof item.hiddenAt === 'number' && Number.isFinite(item.hiddenAt) ? item.hiddenAt : null,
@@ -889,8 +897,29 @@ export async function chooseBotAvatar(botId: string, avatarImageBase64?: string)
   return next;
 }
 
-export async function runBotLifecycleAction(
-  request: import('../../../shared/botLifecycle').BotLifecycleActionRequest,
+/**
+ * Replace or clear one status portrait. The host validates the image and swaps
+ * the JSON column and its media references in one transaction.
+ */
+export async function setBotStatusArtwork(
+  botId: string,
+  status: BotStatusArtworkStatus,
+  input: { avatarImageBase64?: string; clear?: boolean },
+): Promise<BotProfile | null> {
+  const api = botsApi();
+  if (!api) throw new Error('Bot storage is not ready');
+  const owner = getDataOwnerGeneration();
+  const result = await api.setStatusArtwork({ botId, status, ...input });
+  assertCurrentOwner(owner);
+  if (result.canceled) return null;
+  const next = normalizeDbProfile(result.profile);
+  if (!next) throw new Error('Bot status artwork update returned invalid data');
+  profiles = profiles.map((bot) => (bot.id === botId ? next : bot));
+  emit();
+  return next;
+}
+
+export async function runBotLifecycleAction(  request: import('../../../shared/botLifecycle').BotLifecycleActionRequest,
 ): Promise<import('../../../shared/botLifecycle').BotLifecycleActionResult> {
   const owner = getDataOwnerGeneration();
   // Complete pending reads first so their snapshots cannot resurrect a deleted row.

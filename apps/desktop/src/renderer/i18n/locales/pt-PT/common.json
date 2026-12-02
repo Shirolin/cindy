@@ -12084,6 +12084,17 @@
       "done": "Concluído",
       "unread": "Não lida"
     },
+    "statusArtwork": {
+      "title": "Avatares de estado do amigo",
+      "description": "Define um avatar para cada um dos seis estados do teu amigo. O avatar na barra lateral muda automaticamente quando o estado muda.",
+      "idle": "Em repouso",
+      "choose": "Escolher imagem",
+      "replace": "Alterar imagem",
+      "clear": "Repor imagem predefinida",
+      "failed": "Não foi possível guardar o avatar",
+      "breathingTitle": "Respiração do avatar durante o trabalho",
+      "breathingHint": "O avatar esbate-se suavemente enquanto o teu amigo trabalha. Desliga para o manter imóvel."
+    },
     "workbench": {
       "ownedMark": "Pertence a {{names}}",
       "createdMark": "Criado por {{names}}",

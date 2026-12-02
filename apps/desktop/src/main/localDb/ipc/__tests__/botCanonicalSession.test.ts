@@ -402,6 +402,7 @@ function createDb(filename = ':memory:'): void {
       avatar TEXT DEFAULT '🤖' NOT NULL,
       avatar_color TEXT DEFAULT 'violet' NOT NULL,
       status TEXT DEFAULT 'active' NOT NULL,
+      status_artwork TEXT DEFAULT '' NOT NULL,
       hidden_at INTEGER,
       pinned_at INTEGER,
       attention_reason TEXT,

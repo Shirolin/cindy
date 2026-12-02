@@ -48,6 +48,7 @@ import { displayedModelChain, followsDefaultModel } from './botModelChainPatch';
 import { BotRosterView } from './BotRosterView';
 import { BotAvatar } from './BotAvatar';
 import { BotBasicProfileFields } from './BotBasicProfileFields';
+import { BotStatusArtworkFields } from './BotStatusArtworkFields';
 import { normalizeBotName } from '../../../shared/botCreation';
 import {
   botEntryTarget,
@@ -582,6 +583,15 @@ export function BotSettings({
               autosave.onEdit(kind);
             }}
           />
+          {!invitationPending && target.profile.setStatusArtwork ? (
+            <BotStatusArtworkFields
+              bot={bot}
+              disabled={!target.online}
+              onSet={(status, input) =>
+                target.profile.setStatusArtwork!(bot.id, status, input).then(() => undefined)
+              }
+            />
+          ) : null}
           {bot.invitation?.avatarSkipped ? (
             <p className="text-12 text-[var(--text-tertiary)]">
               {t('bots.invitation.avatarSkipped')}
@@ -739,7 +749,7 @@ export function BotSettings({
                     {t('bots.homeFolder.open')}
                   </Button>
                 </SettingsBlock>
-              ) : null}
+              ) : null}
               {!isRemote && folderError ? (
                 <SettingsBlock className="px-5 py-3">
                   <p className="text-12 text-[var(--text-danger)]" role="alert">

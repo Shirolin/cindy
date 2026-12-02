@@ -11944,6 +11944,17 @@
       "done": "已完成",
       "unread": "未读"
     },
+    "statusArtwork": {
+      "title": "伙伴状态头像",
+      "description": "为伙伴的六种状态分别设置头像。状态变化时，侧栏会自动换图。",
+      "idle": "空闲",
+      "choose": "选择图片",
+      "replace": "更换",
+      "clear": "恢复默认",
+      "failed": "保存失败",
+      "breathingTitle": "工作中头像呼吸",
+      "breathingHint": "伙伴正在工作时，头像会轻微明暗起伏。关闭后保持静止。"
+    },
     "workbench": {
       "ownedMark": "归属 {{names}}",
       "createdMark": "由 {{names}} 创建",

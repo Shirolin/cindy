@@ -1191,6 +1191,13 @@
       "when": 1796045078282,
       "tag": "0169_pending-session-model-choice",
       "breakpoints": true
+    },
+    {
+      "idx": 170,
+      "version": "6",
+      "when": 1796182454974,
+      "tag": "0170_quick_spot",
+      "breakpoints": true
     }
   ]
 }

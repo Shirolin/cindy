@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Camera, Check, ChevronDown, Plus } from 'lucide-react';
 import cindyPortrait from '@/assets/bot-presets/cindy.png';
 import { Tip } from '@/components/ui/tooltip';
+import { cn } from '@/lib/utils';
 import gallery from '../../../../resources/teammate-portrait-gallery.png';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { AvatarCropEditor } from '@/components/settings/AvatarCropEditor';
@@ -52,6 +53,7 @@ export function BotPortraitPicker({
   onPreparingChange,
   trigger,
   fallback,
+  contextLabel,
 }: {
   value?: string;
   token?: string;
@@ -62,9 +64,12 @@ export function BotPortraitPicker({
   trigger?: ReactElement;
   /** Current avatar artwork or glyph when there is no image draft. */
   fallback?: ReactNode;
+  /** Keeps the current status visible when the popover covers the settings row. */
+  contextLabel?: string;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const contentRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
   const [candidate, setCandidate] = useState<string>();
   const [error, setError] = useState(false);
@@ -199,39 +204,83 @@ export function BotPortraitPicker({
       setBusy(false);
     }
   };
+  const uploadButton = (
+    <Tip text={t('bots.guided.upload')}>
+      <button
+        type="button"
+        aria-label={t('bots.guided.upload')}
+        onClick={() => void chooseUpload()}
+        className={cn(
+          'flex items-center justify-center rounded-full border border-[var(--border-default)] text-[var(--text-secondary)] outline-none hover:bg-[var(--surface-hover)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
+          contextLabel ? 'mt-3 min-h-8 shrink-0 gap-1.5 px-3 py-1 text-13' : 'aspect-square',
+        )}
+      >
+        <Plus size={contextLabel ? 16 : 20} className="shrink-0" aria-hidden="true" />
+        {contextLabel && t('bots.guided.upload')}
+      </button>
+    </Tip>
+  );
   return (
     <Popover.Root open={open && !disabled} onOpenChange={setOpen}>
       <div className="relative shrink-0">
-        <Tip text={t(disabled ? 'bots.autosave.saving' : 'bots.profile.changeAvatar')}>
-          <Popover.Trigger asChild>
-            {trigger ?? (
-              <button
-                type="button"
-                disabled={disabled}
-                aria-expanded={open}
-                aria-label={t('bots.profile.changeAvatar')}
-                className="relative flex h-24 w-24 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-              >
-                {value ? (
-                  <img src={value} alt="" className="h-full w-full rounded-full object-cover" />
-                ) : (
-                  (fallback ?? <Camera size={24} />)
-                )}
-                <span className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--confirm-bg)]">
-                  <ChevronDown size={14} />
-                </span>
-              </button>
-            )}
-          </Popover.Trigger>
-        </Tip>
+        {contextLabel && trigger ? (
+          <Popover.Trigger asChild>{trigger}</Popover.Trigger>
+        ) : (
+          <Tip text={t(disabled ? 'bots.autosave.saving' : 'bots.profile.changeAvatar')}>
+            <Popover.Trigger asChild>
+              {trigger ?? (
+                <button
+                  type="button"
+                  disabled={disabled}
+                  aria-expanded={open}
+                  aria-label={t('bots.profile.changeAvatar')}
+                  className="relative flex h-24 w-24 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                >
+                  {value ? (
+                    <img src={value} alt="" className="h-full w-full rounded-full object-cover" />
+                  ) : (
+                    (fallback ?? <Camera size={24} />)
+                  )}
+                  <span className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--confirm-bg)]">
+                    <ChevronDown size={14} />
+                  </span>
+                </button>
+              )}
+            </Popover.Trigger>
+          </Tip>
+        )}
         <Popover.Portal>
           <Popover.Content
+            ref={contentRef}
             align="start"
             sideOffset={12}
             collisionPadding={16}
-            className="z-dropdown w-[360px] max-w-[calc(100vw-32px)] rounded-xl border border-[var(--border-default)] bg-[var(--confirm-bg)] p-3"
+            aria-label={contextLabel}
+            onOpenAutoFocus={
+              contextLabel
+                ? (event) => {
+                    event.preventDefault();
+                    contentRef.current?.focus();
+                  }
+                : undefined
+            }
+            className={cn(
+              'z-dropdown w-[360px] max-w-[calc(100vw-32px)] rounded-xl border border-[var(--border-default)] bg-[var(--confirm-bg)] p-3',
+              contextLabel &&
+                'flex max-h-[var(--radix-popover-content-available-height)] flex-col outline-none',
+            )}
           >
-            <div className="grid grid-cols-4 gap-2 min-[400px]:grid-cols-6">
+            {contextLabel && (
+              <p className="mb-2 shrink-0 text-13 font-medium text-[var(--text-primary)]">
+                {contextLabel}
+              </p>
+            )}
+            <div
+              className={cn(
+                'grid grid-cols-4 gap-2 min-[400px]:grid-cols-6',
+                contextLabel && '-m-1 min-h-0 overflow-y-auto p-1',
+              )}
+            >
               {Array.from({ length: BOT_PORTRAIT_COUNT }, (_, index) => {
                 const label = index === 0 ? 'Cindy' : t('bots.guided.portrait', { number: index });
                 const cell = index - 1;
@@ -254,17 +303,9 @@ export function BotPortraitPicker({
                   </Tip>
                 );
               })}
-              <Tip text={t('bots.guided.upload')}>
-                <button
-                  type="button"
-                  aria-label={t('bots.guided.upload')}
-                  onClick={() => void chooseUpload()}
-                  className="flex aspect-square items-center justify-center rounded-full border border-[var(--border-default)] text-[var(--text-secondary)] outline-none hover:bg-[var(--surface-hover)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-                >
-                  <Plus size={20} aria-hidden="true" />
-                </button>
-              </Tip>
+              {!contextLabel && uploadButton}
             </div>
+            {contextLabel && uploadButton}
             {token && (
               <div className="mt-3 flex gap-1 border-t border-[var(--border-default)] pt-2">
                 <Button

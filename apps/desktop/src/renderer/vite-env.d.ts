@@ -5537,6 +5537,12 @@ interface ElectronAPI {
         canceled: boolean;
         profile?: unknown;
       }>;
+      setStatusArtwork: (body: {
+        botId: string;
+        status: import('../shared/botStatusArtwork').BotStatusArtworkStatus;
+        avatarImageBase64?: string;
+        clear?: boolean;
+      }) => Promise<{ canceled: boolean; profile?: unknown }>;
       searchHistory: (
         body: import('../shared/botLifecycle').BotHistorySearchRequest,
       ) => Promise<import('../shared/botLifecycle').BotHistorySearchResponse>;
