@@ -300,8 +300,7 @@ export function BotAvatar({ bot, size = 'md', className, status }: BotAvatarProp
               // The incoming layer stays transparent until the file can be
               // decoded, so a slow portrait never flashes blank over the old one.
               onLoad={layer.entering ? () => setEnteringLoaded(true) : undefined}
-              // Only the newest layer answers status lookups, so the outgoing
-              // one cannot shadow it in queries or pixel snapshots.
+              // Status queries and snapshots identify only the incoming portrait.
               data-bot-status-artwork={layer.current ? status : undefined}
               className={cn(
                 'pointer-events-none absolute inset-0 h-full w-full select-none rounded-full object-cover',

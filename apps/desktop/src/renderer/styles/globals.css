@@ -1480,6 +1480,7 @@ body.resizing-pane [data-ghost-webview] {
 /* .status-bar-shimmer 已 cadenced 化为一次性动画(2026-08-07),按「一次性动画
    不得纳入冻结清单」原则移出 —— 冻在中途帧会让状态栏停在半暗。 */
 [data-app-hidden='true'] .session-status-breathing,
+[data-app-hidden='true'] .status-artwork-breathing,
 [data-app-hidden='true'] .thinking-dot,
 [data-app-hidden='true'] .ghost-card-sweep,
 [data-app-hidden='true'] .summon-seal-spin,
