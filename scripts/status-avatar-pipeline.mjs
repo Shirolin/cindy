@@ -34,11 +34,11 @@ const CHROMA = '0x00FF00';
 // one complete swing.
 const CLIPS = {
   idle: { window: [5.2, 6.4], note: 'eyes open throughout, full tail swing' },
-  running: { window: null, note: 'no clip yet' },
-  done: { window: null, note: 'no clip yet' },
-  error: { window: null, note: 'no clip yet' },
-  awaiting: { window: null, note: 'no clip yet' },
-  unread: { window: null, note: 'no clip yet' },
+  running: { window: [2.4, 3.8], note: 'tail swinging out, eyes open' },
+  done: { window: [2.4, 3.8], note: 'eyes open, thumbs up, sparkle twinkle' },
+  error: { window: [0.6, 2.0], note: 'head shake with sweat drops, mouth open' },
+  awaiting: { window: [2.4, 3.8], note: 'thinking face, cat tail curled out' },
+  unread: { window: [1.2, 2.6], note: 'wide-eyed look with sparkle pop' },
 };
 
 const STATUSES = Object.keys(CLIPS);
