@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "cca40b33-2fa9-4464-b80a-3c64406de54f",
+  "id": "3346dfe9-4ca3-4423-9f47-9c7c140379f4",
   "prevId": "449660dd-be97-41b7-b203-c5e9d050e726",
   "tables": {
     "account_usage_snapshots": {
@@ -1602,14 +1602,6 @@
           "notNull": true,
           "autoincrement": false,
           "default": "'violet'"
-        },
-        "status_artwork": {
-          "name": "status_artwork",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "''"
         },
         "status": {
           "name": "status",
@@ -6102,6 +6094,13 @@
         },
         "scheduled_model_baseline": {
           "name": "scheduled_model_baseline",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "pending_model_choice": {
+          "name": "pending_model_choice",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

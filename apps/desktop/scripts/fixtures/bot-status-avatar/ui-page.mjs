@@ -28,10 +28,11 @@ export default {
     const images = avatar.locator('img');
     const playsMotion = ui.case !== 'default';
     if (playsMotion) {
-      // The runner emulates reduced motion for every check; this case opts back
-      // in so the animation path is exercised instead of only its skip branch.
+      // Load the initial portrait with motion already enabled. Changing the
+      // preference on a mounted avatar also changes its PNG/WebP source.
       await page.emulateMedia({ reducedMotion: 'no-preference' });
-      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      await page.reload();
+      await page.waitForFunction(() => window.__uiPage?.ready);
     }
 
     assert.equal(await images.count(), 1, 'the first paint shows one portrait');
