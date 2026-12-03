@@ -44,6 +44,7 @@ export default defineConfig(({ mode }) => {
           : [],
     },
     define: {
+      __CINDY_STANDALONE_DESKTOP__: JSON.stringify(process.env.CINDY_STANDALONE_DESKTOP === '1'),
       'import.meta.env.VITE_CINDY_AUTH_REGION': JSON.stringify(
         readViteEnv('VITE_CINDY_AUTH_REGION'),
       ),

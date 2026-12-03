@@ -11,7 +11,8 @@ import path from 'node:path';
 import os from 'node:os';
 import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 import { exit, stderr } from 'node:process';
-import { BRAND_IDENTITY } from '@cindy/maker-shared/brand-identity';
+import { createHash } from 'node:crypto';
+import { BRAND_IDENTITY, STANDALONE_DESKTOP, STANDALONE_DESKTOP_NAME } from '@cindy/maker-shared/brand-identity';
 import { refreshBrowserRuntimeConfigDir } from '@cindy/browser-control-runtime/config-dir';
 import { CURRENT_CINDY_REGION } from '../shared/brandRegion.js';
 import { resolveRegionUserDataDirName } from './regionUserData.js';
@@ -23,7 +24,7 @@ import { desktopRuntimeKind } from './hostDelegationEnv.js';
 import { ensureSystemBinPathForMachineId } from './deviceId.js';
 import { initializeInstanceConfig } from './instance-runtime/config.js';
 
-const instanceConfig = initializeInstanceConfig();
+const instanceConfig = STANDALONE_DESKTOP ? null : initializeInstanceConfig();
 if (instanceConfig) {
   // Container /dev/shm is only 64 MiB. Software-composited windows and plugins
   // share it; a failed 256 KiB image allocation terminates the renderer. Use
@@ -67,8 +68,12 @@ const regionUserDataDirName = resolveRegionUserDataDirName({
 if (regionUserDataDirName && !instanceConfig) {
   app.setPath('userData', path.join(app.getPath('appData'), regionUserDataDirName));
 }
+if (STANDALONE_DESKTOP) {
+  app.setName(STANDALONE_DESKTOP_NAME);
+  app.setPath('sessionData', app.getPath('userData'));
+}
 // A verified version handoff retains the launching original's profile and keychain identity.
-prepareCindyVersionStartup();
+if (!STANDALONE_DESKTOP) prepareCindyVersionStartup();
 
 // Node happy-eyeballs(autoSelectFamily)默认每个地址只给 250ms 完成 TCP 握手,
 // VPN/高 RTT 链路上直连海外端点(platform.claude.com 换 token、订阅模式模型流量等)
@@ -126,6 +131,15 @@ import { installInvokeCapture } from './device-link/invoke-registry.js';
 const stripped = stripAnthropicEnvPreservingImportDirectory(stripSensitiveAnthropicEnv);
 if (stripped.length > 0) {
   stderr.write(`[cindy] stripped user-level Anthropic env: ${stripped.join(', ')}\n`);
+}
+
+if (STANDALONE_DESKTOP) {
+  process.env.XDT_DEVICE_ID_OVERRIDE = createHash('sha256')
+    .update(STANDALONE_DESKTOP_NAME + ':' + machineIdSync())
+    .digest('hex');
+  process.env.CODEX_HOME = path.join(app.getPath('userData'), 'codex-cli');
+  process.env.CLAUDE_CONFIG_DIR = path.join(app.getPath('userData'), 'claude-cli');
+  process.env.CLAUDE_SECURESTORAGE_CONFIG_DIR = process.env.CLAUDE_CONFIG_DIR;
 }
 
 installInvokeCapture();
@@ -370,7 +384,7 @@ configureWindowsAtomicRename({
 // @cindy/browser-control-runtime at chunk load (before this body), so
 // CONFIG_DIR is already the ~/.xdt-maker fallback. Setting env is not
 // enough — refresh the live binding Chrome launch actually joins.
-if (!process.env.XDT_BROWSER_RUNTIME_DIR) {
+if (STANDALONE_DESKTOP || !process.env.XDT_BROWSER_RUNTIME_DIR) {
   process.env.XDT_BROWSER_RUNTIME_DIR = path.join(app.getPath('userData'), 'browser-runtime');
 }
 refreshBrowserRuntimeConfigDir();

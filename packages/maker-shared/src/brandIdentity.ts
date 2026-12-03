@@ -35,6 +35,9 @@
  *  - release / publish / smoke 脚本(产物名、OSS 前缀)
  */
 
+import { STANDALONE_DESKTOP, STANDALONE_DESKTOP_NAME } from './standaloneDesktop.js';
+export { STANDALONE_DESKTOP, STANDALONE_DESKTOP_NAME } from './standaloneDesktop.js';
+
 import { BRAND_NAME } from './branding.js';
 
 /**
@@ -146,7 +149,7 @@ export interface BrandIdentity {
  * 无感;cdnPrefix 共用因发布渠道靠不同 OSS bucket 区分;db 前缀因 userData
  * 已分目录无需再区分)。
  */
-export const BRAND_IDENTITY: BrandIdentity = Object.freeze({
+const OFFICIAL_BRAND_IDENTITY: BrandIdentity = Object.freeze({
   displayName: BRAND_NAME,
   executableName: 'Cindy',
   executableNameByRegion: Object.freeze({
@@ -186,6 +189,35 @@ export const BRAND_IDENTITY: BrandIdentity = Object.freeze({
   dbFilePrefix: 'cindy',
   legacyDbFilePrefixes: Object.freeze(['xdt-maker']),
 });
+
+/**
+ * Standalone fork builds (CINDY_STANDALONE_DESKTOP=1) get a system identity of
+ * their own so they can sit next to the official client: separate exe name,
+ * AUMID/appId, installer/uninstall identity, userData dir and URL scheme.
+ * Official literals above stay untouched for the sync tests and mirror
+ * scripts; only this derived object changes at build time.
+ */
+export const BRAND_IDENTITY: BrandIdentity = !STANDALONE_DESKTOP
+  ? OFFICIAL_BRAND_IDENTITY
+  : Object.freeze({
+      ...OFFICIAL_BRAND_IDENTITY,
+      executableName: STANDALONE_DESKTOP_NAME,
+      executableNameByRegion: Object.freeze({
+        ...OFFICIAL_BRAND_IDENTITY.executableNameByRegion,
+        global: STANDALONE_DESKTOP_NAME,
+      }),
+      appIdByRegion: Object.freeze({
+        ...OFFICIAL_BRAND_IDENTITY.appIdByRegion,
+        global: 'io.github.shirolin.cindyavatar',
+      }),
+      primaryScheme: 'cindy-avatar',
+      legacySchemes: Object.freeze([]),
+      userDataDirName: STANDALONE_DESKTOP_NAME,
+      userDataDirNameByRegion: Object.freeze({
+        ...OFFICIAL_BRAND_IDENTITY.userDataDirNameByRegion,
+        global: STANDALONE_DESKTOP_NAME,
+      }),
+    });
 
 /** 按区域取 appId(AUMID / bundle id);默认 global。 */
 export function brandAppId(

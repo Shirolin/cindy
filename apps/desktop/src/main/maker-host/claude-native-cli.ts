@@ -2,6 +2,7 @@ import { cloudCliAuthorization } from '../host-settings/managementCliAuthorizati
 import { cloudManagementExecution } from '../host-settings/managementCalls.js';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { homedir } from 'node:os';
+import { STANDALONE_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import path from 'node:path';
 
 import { cleanProcessEnv } from '@cindy/maker-core';
@@ -120,10 +121,12 @@ function cliBinaryPath(): string | null {
  * 子进程设置目录；process.env 的 CLAUDE_CONFIG_DIR 在 boot 期已被剥离。
  */
 async function cliEnv(options: { network: boolean; configDir?: string }): Promise<NodeJS.ProcessEnv> {
+  const configDir = options.configDir ?? (STANDALONE_DESKTOP ? process.env.CLAUDE_CONFIG_DIR : undefined);
   return {
     ...cleanProcessEnv(),
     ...(options.network ? await claudeCliNetworkEnv() : {}),
-    ...(options.configDir ? { CLAUDE_CONFIG_DIR: options.configDir } : {}),
+    ...(configDir ? { CLAUDE_CONFIG_DIR: configDir } : {}),
+    ...(STANDALONE_DESKTOP && configDir ? { CLAUDE_SECURESTORAGE_CONFIG_DIR: configDir } : {}),
   };
 }
 

@@ -14,6 +14,7 @@ import type { ForgeArch, ForgeConfig, ForgePlatform } from '@electron-forge/shar
 import { stageLinuxBuildInfo } from './forge-linux';
 import {
   BRAND_IDENTITY,
+  STANDALONE_DESKTOP,
   allDeepLinkSchemes,
   brandAppId,
   brandBundleIdPrefix,
@@ -97,6 +98,10 @@ const CINDY_REGION = resolveCindyRegion(
 // process.env):防止「只设 CINDY_AUTH_REGION 直跑 forge」时 NSIS appId 用
 // global 而 main 烘焙的 CURRENT_APP_ID 落回 cn——AUMID 漂移 = toast 静默丢失。
 process.env.VITE_CINDY_AUTH_REGION = CINDY_REGION;
+if (STANDALONE_DESKTOP && (CINDY_REGION !== 'global' || requestedTargetPlatform() !== 'win32')) {
+  throw new Error('CindyAvatar requires a Windows Global build');
+}
+
 const CINDY_APP_ID = brandAppId(CINDY_REGION);
 const CINDY_UTI_PREFIX = brandBundleIdPrefix(CINDY_REGION);
 /**
@@ -939,7 +944,7 @@ function extraResourcesForTarget(targetPlatform: string): string[] {
   ];
 
   const windowsUpdaterRuntimeResource = windowsUpdaterRuntimeExtraResourceForTarget(targetPlatform);
-  if (windowsUpdaterRuntimeResource) {
+  if (windowsUpdaterRuntimeResource && !STANDALONE_DESKTOP) {
     base.unshift(
       `resources/${UPDATER_EXE}`,
       'resources/windows-installation-version.ps1',
@@ -2236,7 +2241,7 @@ const config: ForgeConfig = {
       const targetPlatform = requestedTargetPlatform();
       const targetArch = requestedTargetArch();
       stageCindySourceMetadata();
-      if (targetPlatform === 'win32') {
+      if (targetPlatform === 'win32' && !STANDALONE_DESKTOP) {
         if (targetArch !== 'x64') {
           throw new Error(
             `[forge] Windows updater app-local Runtime is x64-only; unsupported target arch: ${targetArch}`,

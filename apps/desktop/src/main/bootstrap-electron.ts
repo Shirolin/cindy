@@ -414,7 +414,7 @@ import {
   stageLocalFileToCache,
 } from './file-browser/remote-file-cache';
 import { sweepLegacyDialogueWorkingDirs } from './localDb/dialogueWorkdirSelfHeal';
-import { BRAND_IDENTITY, legacyDialogueUserDataDirNames } from '@cindy/maker-shared/brand-identity';
+import { BRAND_IDENTITY, STANDALONE_DESKTOP, brandExecutableName, legacyDialogueUserDataDirNames } from '@cindy/maker-shared/brand-identity';
 import * as videoCacheStore from './videoCacheStore';
 import { imageSchemePrivilege, registerImageProtocolHandler } from './imageProtocol';
 import { videoSchemePrivilege, registerVideoProtocolHandler } from './videoProtocol';
@@ -4549,7 +4549,7 @@ function applyPageZoomLevel(mainWindow: BrowserWindow, nextFactor: number): numb
 //   - app.on('open-url') 是 macOS-only 事件, 冷启动时也会在 ready 之前 fire,
 //     必须在 app.whenReady() 之前 attach；dev 仍接收显式投递的事件
 watchCindyVersionStartupResult();
-if (!isCindyPersonalRuntime()) registerDeepLinkProtocol();
+if (!STANDALONE_DESKTOP && !isCindyPersonalRuntime()) registerDeepLinkProtocol();
 app.on('open-url', (event, url) => {
   event.preventDefault();
   handleIncomingDeepLink(url, 'open-url');
@@ -4765,7 +4765,7 @@ if (!singleInstanceRejected && process.platform !== 'darwin') {
 // 位置在 single-instance 锁之后,但 app.quit() 不中止顶层同步代码,第二实例
 // (gotTheLock=false)仍会执行到这里——三个自愈都是幂等 + 全吞错,重复执行无害,
 // 不为此加门控。
-if (app.isPackaged) {
+if (app.isPackaged && !STANDALONE_DESKTOP) {
   void registerFolderContextMenu();
   // Windows .cindy 文件关联自注册(双击装入意识)。同款 best-effort 口径。
   registerCindyFileAssociation();
@@ -7902,7 +7902,7 @@ const registerIpcHandlers = () => {
     const platform = process.platform as 'darwin' | 'win32' | 'linux';
     // One bounded metadata request preserves adoption of already downloaded
     // updates. No runtime download is allowed to hold startup.
-    if (app.isPackaged && !getCachedManifest()) await fetchManifest(2_500);
+    if (app.isPackaged && !STANDALONE_DESKTOP && !getCachedManifest()) await fetchManifest(2_500);
     // Startup only inspects installed runtimes. Missing agents must not prevent
     // settings, local history and other local tools from opening.
     const localOptions = { localOnly: true, broadcastProgress: false, broadcastFailure: false };
@@ -7954,7 +7954,7 @@ const registerIpcHandlers = () => {
 
     // Local runtime discovery has settled; unavailable agents are repaired in the background.
     await registerMakerIpcsAfterSplash();
-    startBinaryBackgroundUpdates();
+    if (!STANDALONE_DESKTOP) startBinaryBackgroundUpdates();
 
     instanceBinariesReady = true;
     noteModelAccessAgentBinariesReady();
@@ -11006,7 +11006,7 @@ app.on('ready', async () => {
             ? () =>
                 acquireWindowsPackagedInstanceBarrier({
                   userDataDir: app.getPath('userData'),
-                  programName: BRAND_IDENTITY.executableName,
+                  programName: brandExecutableName(CURRENT_CINDY_REGION),
                 })
             : undefined,
         ),

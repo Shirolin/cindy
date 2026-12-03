@@ -52,6 +52,7 @@ import { ProgressNormalizer } from './updateProgressNormalizer';
 import { createDownloadProgressReporter } from './downloader/progressReporter';
 import type { DownloadProgress } from '../shared/downloadProgress';
 import { compareAppUpdateVersions } from './updateVersionPolicy';
+import { STANDALONE_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { CURRENT_APP_ID } from '../shared/brandRegion';
 import { syncWindowsVersionAfterUpdate, windowsInstallKey } from './windowsInstallationVersion';
 import { writeStartupBinaryUpdateMarker } from './agent-binaries/startup-update';
@@ -1232,7 +1233,7 @@ export async function checkForUpdate(
  * 兼容历史脚本注释里的 0.0.0-dev 形态。
  */
 export function isVersionlessAppVersion(version: string): boolean {
-  return version === '0.0.0' || version.startsWith('0.0.0-');
+  return STANDALONE_DESKTOP || version === '0.0.0' || version.startsWith('0.0.0-');
 }
 
 async function doCheckForUpdate(manifestOverride?: Manifest | null): Promise<CheckForUpdateResult> {
@@ -2480,6 +2481,30 @@ export function setAutoRelaunchOnIdleForAgent(enabled: boolean): boolean {
 }
 
 export function initUpdateService(): void {
+  if (STANDALONE_DESKTOP) {
+    log.info('Standalone build: app updates are installed manually');
+    // Read surfaces the settings UI expects; every write/check is a no-op so
+    // this build never fetches or stages an official patch.
+    ipcMain.handle('update-get-status', () => getUpdateStatus());
+    ipcMain.handle('update-check-now', () => ({ result: 'idle' }));
+    ipcMain.handle('update-auto-settings-get', () => autoUpdateSettingsWire());
+    ipcMain.handle('update-auto-settings-set', () => autoUpdateSettingsWire());
+    ipcMain.handle('update-auto-settings-reset', () => autoUpdateSettingsWire());
+    ipcMain.handle('update-channel-settings-get', (event) => {
+      assertTrustedAppRendererEvent(event);
+      return channelSettingsWire();
+    });
+    ipcMain.handle('update-channel-settings-set', (event) => {
+      assertTrustedAppRendererEvent(event);
+      return channelSettingsWire();
+    });
+    ipcMain.handle('update-channel-settings-reset', (event) => {
+      assertTrustedAppRendererEvent(event);
+      return channelSettingsWire();
+    });
+    ipcMain.handle('update-channel-probe-beta', () => ({ available: false }));
+    return;
+  }
   // Observe the successful old-updater receipt before existing cleanup removes
   // it. Async and metadata-only; no effect on download/apply/rollback decisions.
   if (process.platform === 'win32' && app.isPackaged && !isDev() && !isCindyPersonalRuntime()) {
@@ -2923,7 +2948,7 @@ export async function enableUncustomizedBetaChannel(
   shouldWrite: () => boolean = () => true,
 ): Promise<boolean> {
   // Linux x64 / arm64 支持 beta .deb；其他不支持的构建不得写入组织默认。
-  if (!supportsBetaUpdateChannel(process.platform, process.arch)) return false;
+  if (STANDALONE_DESKTOP || !supportsBetaUpdateChannel(process.platform, process.arch)) return false;
   const wasBeta = readUpdateChannelSettings().enableBeta;
   // 先拦住 apply 再等落盘。身份守卫拒绝或写入失败时,旧补丁还得能用。
   if (!wasBeta) {

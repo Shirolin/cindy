@@ -44,6 +44,7 @@
 
 import { execFileSync, execSync } from 'node:child_process';
 import fs from 'node:fs';
+import { STANDALONE_DESKTOP, STANDALONE_DESKTOP_NAME } from '../../../packages/maker-shared/src/standaloneDesktop.ts';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ensureBinary } from '../../../scripts/ensure-agent-binaries.mjs';
@@ -593,8 +594,8 @@ async function main() {
 
   // 产物基名按区域派生(cn/global 'Cindy' / dev 'CindyDev',out 目录 / exe /
   // .app 同名;forge.config 的 packagerConfig.name 同源)。
-  const appName = packagedAppName(region);
-  const baseName = artifactBaseName({ version, versionless });
+  const appName = STANDALONE_DESKTOP ? STANDALONE_DESKTOP_NAME : packagedAppName(region);
+  const baseName = STANDALONE_DESKTOP ? STANDALONE_DESKTOP_NAME : artifactBaseName({ version, versionless });
   const finishers = { win32: finishWindows, darwin: finishDarwin, linux: finishLinux };
   const meta = collectBuildMeta();
   const results = [];
