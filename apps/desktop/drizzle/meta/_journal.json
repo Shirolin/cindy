@@ -1195,8 +1195,15 @@
     {
       "idx": 170,
       "version": "6",
+      "when": 1796084739943,
+      "tag": "0170_subagent_transcript_entries",
+      "breakpoints": true
+    },
+    {
+      "idx": 171,
+      "version": "6",
       "when": 1796182454974,
-      "tag": "0170_quick_spot",
+      "tag": "0171_quick_spot",
       "breakpoints": true
     }
   ]

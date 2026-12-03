@@ -81,6 +81,9 @@ import { BotAutomationsSettings } from './BotAutomationsSettings';
 import { BotProjectRepositorySettings } from './BotProjectRepositorySettings';
 import { SettingsBlock, SettingsCard } from '@/components/ui/settings-rows';
 import { BotWorkspaceLocationSettings } from './BotWorkspaceLocationSettings';
+import { BotWallpaperSettings } from './BotWallpaperSettings';
+import { companionWallpaperKey } from './companionWallpaperKey';
+import { useCompanionWallpaperSummary } from '@/hooks/useWallpaperSettings';
 
 const DAY_MS = 24 * 60 * 60 * 1_000;
 
@@ -111,11 +114,13 @@ export function BotSettings({
   onBack,
   onOpenSession,
   beforeCloseRef,
+  onWallpaperPageChange,
   initialPage = 'home',
 }: {
-  initialPage?: 'home' | 'memory' | 'capabilities' | 'model' | 'voice' | 'channels';
+  initialPage?: 'home' | 'memory' | 'capabilities' | 'model' | 'voice' | 'channels' | 'wallpaper';
   bot: BotProfile;
   beforeCloseRef?: { current: (() => Promise<boolean>) | null };
+  onWallpaperPageChange?: (active: boolean) => void;
   onBack: () => void;
   onOpenSession: (sessionId: string, searchJump?: ConversationSearchJump) => void;
 }) {
@@ -148,6 +153,7 @@ export function BotSettings({
     | 'home'
     | 'profile'
     | 'personality'
+    | 'wallpaper'
     | 'model'
     | 'voice'
     | 'capabilities'
@@ -158,6 +164,14 @@ export function BotSettings({
     | 'projects'
     | 'automations'
   >(initialPage);
+  const wallpaperKey = companionWallpaperKey(bot.id, target.deviceId, cloud);
+  const wallpaperSummary = useCompanionWallpaperSummary(wallpaperKey);
+  useEffect(() => {
+    onWallpaperPageChange?.(page === 'wallpaper');
+    return () => {
+      onWallpaperPageChange?.(false);
+    };
+  }, [page, onWallpaperPageChange]);
   const voiceLeaveRef = useRef<(() => Promise<boolean>) | null>(null);
   const memoryLeaveRef = useRef<(() => Promise<boolean>) | null>(null);
   const memoryBackRef = useRef<(() => Promise<boolean>) | null>(null);
@@ -166,6 +180,8 @@ export function BotSettings({
   const pageTitle =
     page === 'projects' ? t('bots.projects.title') : page === 'automations' ? t('bots.automations.title') : page === 'voice'
       ? t('bots.voiceMode.settingsTitle')
+      : page === 'wallpaper'
+        ? t('bots.wallpaper.title')
       : page === 'channels'
         ? t('bots.channels.title')
         : page === 'memory'
@@ -454,6 +470,7 @@ export function BotSettings({
   const settingsRows = ([
     ['profile', botSettingsIcons.profile, t('bots.profile.title')],
     ['personality', botSettingsIcons.personality, t('bots.profile.personality')],
+    ['wallpaper', botSettingsIcons.wallpaper, t('bots.wallpaper.title')],
     ['memory', botSettingsIcons.memory, t('bots.memory.title')],
     ['projects', botSettingsIcons.projects, t('bots.projects.title')],
     // A V2 teammate's automations are its project's own (2026-11-10).
@@ -465,7 +482,11 @@ export function BotSettings({
     ['history', botSettingsIcons.history, t('bots.historySearch.title')],
     // The Home folder is a path on the teammate's own computer.
     ['advanced', botSettingsIcons.advanced, t('bots.homeFolder.title')],
-  ] as const).filter(([id]) => target.pages.has(id) && (id !== 'automations' || capabilities.projectMode === true));
+  ] as const).filter(
+    ([id]) =>
+      (id === 'wallpaper' ? wallpaperKey !== null : target.pages.has(id)) &&
+      (id !== 'automations' || capabilities.projectMode === true),
+  );
   return (
     <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-8">
       <div className="mx-auto w-full max-w-xl">
@@ -537,6 +558,11 @@ export function BotSettings({
                 >
                   <Icon size={18} className="shrink-0 text-[var(--text-secondary)]" />
                   <span className="min-w-0 flex-1">{title}</span>
+                  {next === 'wallpaper' && wallpaperSummary.customized && wallpaperSummary.wallpaperId ? (
+                    <span className="max-w-[45%] shrink-0 truncate text-12 text-[var(--text-tertiary)]">
+                      {t(`settings.appearance.wallpaper.options.${wallpaperSummary.wallpaperId}`)}
+                    </span>
+                  ) : null}
                   <ChevronRight size={14} className="shrink-0 text-[var(--text-tertiary)]" />
                 </button>
               ))}
@@ -663,6 +689,9 @@ export function BotSettings({
             </div>
           </div>
         </section>
+        {page === 'wallpaper' && wallpaperKey ? (
+          <BotWallpaperSettings companionKey={wallpaperKey} />
+        ) : null}
         {page === 'projects' && <BotProjectsSettings key={bot.id} botId={bot.id} />}
         {page === 'automations' && <BotAutomationsSettings key={bot.id} bot={bot} beforeLeave={canLeave} />}
         {page === 'capabilities' && (

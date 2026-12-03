@@ -190,7 +190,8 @@ export function BotAvatar({ bot, size = 'md', className, status }: BotAvatarProp
   // Anything that is not one grapheme (an unresolved sentinel, an address whose image failed)
   // falls through to the initial rather than painting the raw string.
   const glyph = !visibleArtwork && isSingleBotAvatarGrapheme(emoji) ? emoji : '';
-  const initial = waiting ? '' : botAvatarInitial(bot.name);
+  const fallbackInitial = botAvatarInitial(bot.name);
+  const initial = waiting ? '' : fallbackInitial;
   // The Bot's own portrait for this status first; a broken or missing one falls
   // back to the bundled portrait rather than the ordinary avatar.
   const ownStatusArtwork = status ? bot.statusArtwork?.[status] ?? null : null;
@@ -317,6 +318,7 @@ export function BotAvatar({ bot, size = 'md', className, status }: BotAvatarProp
           src={visibleArtwork}
           alt=""
           draggable={false}
+          data-share-avatar-fallback={fallbackInitial || undefined}
           onError={() => setFailed((previous) => [...previous, visibleArtwork])}
           className="pointer-events-none h-full w-full select-none rounded-full object-cover"
         />
