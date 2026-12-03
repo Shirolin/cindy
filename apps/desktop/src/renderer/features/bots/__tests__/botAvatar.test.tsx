@@ -24,6 +24,7 @@ afterEach(() => {
   cleanup();
   resetCompanionAvatarCacheForTests();
   setStatusAvatarBreathing(true);
+  document.documentElement.removeAttribute('data-app-hidden');
   delete (window as { electronAPI?: unknown }).electronAPI;
 });
 
@@ -380,5 +381,40 @@ describe('Bot avatar status portraits', () => {
     expect(container.firstElementChild?.className).toContain('status-artwork-done-pop');
     fireEvent.animationEnd(container.firstElementChild!);
     expect(container.firstElementChild?.className).not.toContain('status-artwork-done-pop');
+  });
+
+  it('drops the pending entering layer on a rapid A -> B -> A status round-trip', () => {
+    const bot = { name: 'Miao', avatar: '🤖', avatarColor: 'violet' };
+    const { container, rerender } = render(<BotAvatar bot={bot} status="idle" />);
+    const layers = () => Array.from(container.querySelectorAll('img'));
+
+    rerender(<BotAvatar bot={bot} status="running" />);
+    expect(layers()).toHaveLength(2);
+
+    // Switch back to idle before running finishes fading in.
+    rerender(<BotAvatar bot={bot} status="idle" />);
+    expect(layers()).toHaveLength(1);
+    expect(layers()[0]?.getAttribute('data-bot-status-artwork')).toBe('idle');
+    expect(layers()[0]?.className).not.toContain('opacity-0');
+  });
+
+  it('freezes bundled animated WebP to still PNG while the window is hidden, then resumes cleanly', async () => {
+    const bot = { name: 'Miao', avatar: '🤖', avatarColor: 'violet' };
+    const { container } = render(<BotAvatar bot={bot} status="idle" />);
+    expect(container.querySelector('img')?.getAttribute('src')).toMatch(/\.webp$/);
+
+    await act(async () => {
+      document.documentElement.setAttribute('data-app-hidden', 'true');
+      await Promise.resolve();
+    });
+    expect(container.querySelectorAll('img')).toHaveLength(1);
+    expect(container.querySelector('img')?.getAttribute('src')).toMatch(/\.png$/);
+
+    await act(async () => {
+      document.documentElement.removeAttribute('data-app-hidden');
+      await Promise.resolve();
+    });
+    expect(container.querySelectorAll('img')).toHaveLength(1);
+    expect(container.querySelector('img')?.getAttribute('src')).toMatch(/\.webp$/);
   });
 });

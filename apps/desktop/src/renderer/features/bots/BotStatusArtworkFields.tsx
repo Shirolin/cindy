@@ -17,6 +17,7 @@ import {
   BOT_STATUS_ARTWORK_STATUSES,
   type BotStatusArtworkStatus,
 } from '../../../shared/botStatusArtwork';
+import { extractIpcError } from '../../../shared/ipcError';
 import type { BotProfile } from './botStore';
 import { BotAvatar } from './BotAvatar';
 import { BotPortraitPicker } from './BotPortraitPicker';
@@ -46,7 +47,7 @@ export function BotStatusArtworkFields({
   const id = useId();
   const breathingEnabled = useStatusAvatarBreathing();
   const [busy, setBusy] = useState<{ status: BotStatusArtworkStatus; clear: boolean } | null>(null);
-  const [failed, setFailed] = useState<Partial<Record<BotStatusArtworkStatus, boolean>>>({});
+  const [failed, setFailed] = useState<Partial<Record<BotStatusArtworkStatus, string>>>({});
   const restoreFocus = useRef<{ status: BotStatusArtworkStatus; clear: boolean } | null>(null);
   const chooseButtons = useRef<Partial<Record<BotStatusArtworkStatus, HTMLButtonElement | null>>>(
     {},
@@ -73,11 +74,15 @@ export function BotStatusArtworkFields({
     const request = { status, clear: input.clear === true };
     restoreFocus.current = request;
     setBusy(request);
-    setFailed((previous) => ({ ...previous, [status]: false }));
+    setFailed((previous) => ({ ...previous, [status]: undefined }));
     try {
       await onSet(status, input);
-    } catch {
-      setFailed((previous) => ({ ...previous, [status]: true }));
+    } catch (err) {
+      const detail = extractIpcError(err)?.message.trim();
+      setFailed((previous) => ({
+        ...previous,
+        [status]: detail || t('bots.statusArtwork.failed'),
+      }));
     } finally {
       setBusy(null);
     }
@@ -109,7 +114,7 @@ export function BotStatusArtworkFields({
                 hint={
                   failed[status] ? (
                     <span role="alert" className="text-[var(--text-danger)]">
-                      {t('bots.statusArtwork.failed')}
+                      {failed[status]}
                     </span>
                   ) : custom ? (
                     t('settings.defaults.customizedBadge')
@@ -118,6 +123,7 @@ export function BotStatusArtworkFields({
                 trailing={
                   <div className="ml-auto flex max-w-[58%] shrink-0 flex-wrap items-center justify-end gap-1">
                     <BotPortraitPicker
+                      mode="status"
                       contextLabel={label}
                       disabled={disabled || busy !== null}
                       onChange={(portrait) =>

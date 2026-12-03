@@ -53,6 +53,7 @@ export function BotPortraitPicker({
   onPreparingChange,
   trigger,
   fallback,
+  mode = 'default',
   contextLabel,
 }: {
   value?: string;
@@ -64,9 +65,12 @@ export function BotPortraitPicker({
   trigger?: ReactElement;
   /** Current avatar artwork or glyph when there is no image draft. */
   fallback?: ReactNode;
+  /** Layout & focus variant: `'status'` uses a scrollable list with a bottom upload button. */
+  mode?: 'default' | 'status';
   /** Keeps the current status visible when the popover covers the settings row. */
   contextLabel?: string;
 }) {
+  const statusMode = mode === 'status';
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -212,18 +216,18 @@ export function BotPortraitPicker({
         onClick={() => void chooseUpload()}
         className={cn(
           'flex items-center justify-center rounded-full border border-[var(--border-default)] text-[var(--text-secondary)] outline-none hover:bg-[var(--surface-hover)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
-          contextLabel ? 'mt-3 min-h-8 shrink-0 gap-1.5 px-3 py-1 text-13' : 'aspect-square',
+          statusMode ? 'mt-3 min-h-8 shrink-0 gap-1.5 px-3 py-1 text-13' : 'aspect-square',
         )}
       >
-        <Plus size={contextLabel ? 16 : 20} className="shrink-0" aria-hidden="true" />
-        {contextLabel && t('bots.guided.upload')}
+        <Plus size={statusMode ? 16 : 20} className="shrink-0" aria-hidden="true" />
+        {statusMode && t('bots.guided.upload')}
       </button>
     </Tip>
   );
   return (
     <Popover.Root open={open && !disabled} onOpenChange={setOpen}>
       <div className="relative shrink-0">
-        {contextLabel && trigger ? (
+        {statusMode && trigger ? (
           <Popover.Trigger asChild>{trigger}</Popover.Trigger>
         ) : (
           <Tip text={t(disabled ? 'bots.autosave.saving' : 'bots.profile.changeAvatar')}>
@@ -257,7 +261,7 @@ export function BotPortraitPicker({
             collisionPadding={16}
             aria-label={contextLabel}
             onOpenAutoFocus={
-              contextLabel
+              statusMode
                 ? (event) => {
                     event.preventDefault();
                     contentRef.current?.focus();
@@ -266,7 +270,7 @@ export function BotPortraitPicker({
             }
             className={cn(
               'z-dropdown w-[360px] max-w-[calc(100vw-32px)] rounded-xl border border-[var(--border-default)] bg-[var(--confirm-bg)] p-3',
-              contextLabel &&
+              statusMode &&
                 'flex max-h-[var(--radix-popover-content-available-height)] flex-col outline-none',
             )}
           >
@@ -278,7 +282,7 @@ export function BotPortraitPicker({
             <div
               className={cn(
                 'grid grid-cols-4 gap-2 min-[400px]:grid-cols-6',
-                contextLabel && '-m-1 min-h-0 overflow-y-auto p-1',
+                statusMode && '-m-1 min-h-0 overflow-y-auto p-1',
               )}
             >
               {Array.from({ length: BOT_PORTRAIT_COUNT }, (_, index) => {
@@ -303,9 +307,9 @@ export function BotPortraitPicker({
                   </Tip>
                 );
               })}
-              {!contextLabel && uploadButton}
+              {!statusMode && uploadButton}
             </div>
-            {contextLabel && uploadButton}
+            {statusMode && uploadButton}
             {token && (
               <div className="mt-3 flex gap-1 border-t border-[var(--border-default)] pt-2">
                 <Button

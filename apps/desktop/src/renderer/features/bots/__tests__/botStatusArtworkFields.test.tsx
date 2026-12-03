@@ -10,7 +10,10 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  setStatusAvatarBreathing(true);
+});
 
 const bot = {
   id: 'bot-1',
@@ -50,15 +53,18 @@ describe('Bot status artwork settings', () => {
     expect(
       screen.getByRole('switch', { name: 'bots.statusArtwork.breathingTitle' }).getAttribute('aria-checked'),
     ).toBe('false');
-    setStatusAvatarBreathing(true);
   });
 
-  it('reports a failed save instead of pretending it worked', async () => {
+  it('reports a failed save and surfaces structured IPC error details', async () => {
     const onSet = vi.fn(async () => {
       throw new Error('nope');
     });
     render(<BotStatusArtworkFields bot={bot} onSet={onSet} />);
     fireEvent.click(screen.getByText('bots.statusArtwork.clear'));
     await screen.findByText('bots.statusArtwork.failed');
+
+    onSet.mockRejectedValueOnce(new Error("Error invoking remote method: Error: [INVALID_ARGUMENT] 图片格式不受支持"));
+    fireEvent.click(screen.getByText('bots.statusArtwork.clear'));
+    await screen.findByText('图片格式不受支持');
   });
 });

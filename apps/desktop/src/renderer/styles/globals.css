@@ -1800,9 +1800,20 @@ body.resizing-pane [data-ghost-webview] {
   animation: status-artwork-in var(--motion-fast) var(--motion-ease-out) both;
 }
 
-/* Done 语义:整枚头像弹一次,复用上面登记的 status-done-pop 曲线。 */
+/* Done 语义:整枚头像轻弹一次,独立于 status-done-check 避免上游改名回归。 */
+@keyframes status-artwork-done-pop {
+  0% {
+    transform: scale(0.88);
+  }
+  60% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
 .status-artwork-done-pop {
-  animation: status-done-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: status-artwork-done-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
 /* Running 呼吸的头像档:同一语义与节奏,但下限从圆点的 0.3 收到 0.7 ——

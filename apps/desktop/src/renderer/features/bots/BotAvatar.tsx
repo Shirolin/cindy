@@ -23,10 +23,11 @@ import { TEAMMATE_AVATAR, type TeammateStatus } from '@cindy/maker-shared/teamma
  * it renders as artwork too. Only a single grapheme is ever painted as text.
  */
 import { rewriteToRemoteMediaOrigin } from '@/../shared/remoteMediaUrl';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useStatusAvatarBreathing } from '@/hooks/useStatusAvatarBreathing';
+import { useAppHidden, useStatusArtworkTransition } from './useStatusArtworkTransition';
 
 import cindyPresetAvatar from '@/assets/bot-presets/cindy.png';
 // Bundled status portraits: the fallback whenever a Bot has no portrait for its
@@ -196,9 +197,11 @@ export function BotAvatar({ bot, size = 'md', className, status }: BotAvatarProp
   // back to the bundled portrait rather than the ordinary avatar.
   const ownStatusArtwork = status ? bot.statusArtwork?.[status] ?? null : null;
   // Motion is opt-out: the animated portrait is the default, and asking for
-  // reduced motion falls back to the still PNG of the same drawing.
+  // reduced motion or hiding the window falls back to the still PNG of the same drawing.
   const reducedMotion = useReducedMotion();
-  const bundledStatusArtwork = status ? (reducedMotion ? STATUS_ARTWORK : STATUS_ANIMATION)[status] : null;
+  const appHidden = useAppHidden();
+  const still = reducedMotion || appHidden;
+  const bundledStatusArtwork = status ? (still ? STATUS_ARTWORK : STATUS_ANIMATION)[status] : null;
   const statusCandidates = status
     ? [
         ownStatusArtwork
@@ -209,61 +212,15 @@ export function BotAvatar({ bot, size = 'md', className, status }: BotAvatarProp
     : [];
   const statusArtwork = statusCandidates.find((candidate) => !failed.includes(candidate)) ?? null;
 
-  // Status portraits cross-fade in place: `shown` is the layer the user sees,
-  // `entering` fades in over it once the image is decodable. The first paint is
-  // always static — page entry, screenshots and a fresh row must never catch a
-  // half-faded face. Reduced motion swaps immediately.
   const breathingEnabled = useStatusAvatarBreathing();
-  const [shown, setShown] = useState<string | null>(statusArtwork);
-  const [entering, setEntering] = useState<string | null>(null);
-  const [enteringLoaded, setEnteringLoaded] = useState(false);
-  const [popping, setPopping] = useState(false);
-  const requested = useRef<string | null>(statusArtwork);
-  if (requested.current !== statusArtwork) {
-    const previous = requested.current;
-    requested.current = statusArtwork;
-    setEnteringLoaded(false);
-    if (!statusArtwork) {
-      setShown(null);
-      setEntering(null);
-    } else if (previous === null || reducedMotion) {
-      setShown(statusArtwork);
-      setEntering(null);
-    } else if (statusArtwork !== shown) {
-      setEntering(statusArtwork);
-      if (status === 'done') setPopping(true);
-    }
-  }
-  // The fade hands over to the incoming layer once its animation ends. A native
-  // listener is used because React only wires `onAnimationEnd` when the runtime
-  // exposes AnimationEvent, and the same handler must also fire for a reused node.
-  const enteringLayer = useRef<HTMLImageElement | null>(null);
-  useEffect(() => {
-    const node = enteringLayer.current;
-    if (!entering || !enteringLoaded || !node) return;
-    const settle = () => {
-      setShown(entering);
-      setEntering(null);
-      setEnteringLoaded(false);
-    };
-    node.addEventListener('animationend', settle);
-    return () => node.removeEventListener('animationend', settle);
-  }, [entering, enteringLoaded]);
-
-  const root = useRef<HTMLSpanElement | null>(null);
-  useEffect(() => {
-    const node = root.current;
-    if (!popping || !node) return;
-    const settle = (event: AnimationEvent) => {
-      if (event.target === node) setPopping(false);
-    };
-    node.addEventListener('animationend', settle);
-    return () => node.removeEventListener('animationend', settle);
-  }, [popping]);
-
-  const artworkLayers: Array<{ src: string; current: boolean; entering: boolean }> = [];
-  if (shown) artworkLayers.push({ src: shown, current: !entering, entering: false });
-  if (entering) artworkLayers.push({ src: entering, current: true, entering: true });
+  const {
+    layers: artworkLayers,
+    enteringLoaded,
+    markEnteringLoaded,
+    enteringLayerRef: enteringLayer,
+    rootRef: root,
+    popping,
+  } = useStatusArtworkTransition(statusArtwork, status, still);
   return (
     <span
       ref={root}
@@ -300,7 +257,7 @@ export function BotAvatar({ bot, size = 'md', className, status }: BotAvatarProp
               }
               // The incoming layer stays transparent until the file can be
               // decoded, so a slow portrait never flashes blank over the old one.
-              onLoad={layer.entering ? () => setEnteringLoaded(true) : undefined}
+              onLoad={layer.entering ? markEnteringLoaded : undefined}
               // Status queries and snapshots identify only the incoming portrait.
               data-bot-status-artwork={layer.current ? status : undefined}
               className={cn(
