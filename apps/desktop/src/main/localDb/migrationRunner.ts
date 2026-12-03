@@ -232,8 +232,55 @@ function readMigrationRuntimeManifest(dbFilePath: string): MigrationRuntimeManif
   }
 }
 
+const LEGACY_FORK_QUICK_SPOT_SEQ = 170;
 const LEGACY_FORK_QUICK_SPOT_FILE = '0170_quick_spot.sql';
+const LEGACY_FORK_QUICK_SPOT_SQL_HASH =
+  'b4e0497804e46e0a0b0b8c31975b062152d551bac49c3c2e80932567b4085dcd';
+const LEGACY_FORK_QUICK_SPOT_SCRIPT_HASH =
+  '3a536b3cc1c54bbca667b428d08aef14e1ee5ed6a6470a5491c46be3a557fc8b';
 const UPSTREAM_SUBAGENT_FILE = '0170_subagent_transcript_entries.sql';
+
+function isLegacyForkQuickSpotIdentity(identity: MigrationRuntimeIdentity): boolean {
+  return (
+    identity.seq === LEGACY_FORK_QUICK_SPOT_SEQ &&
+    identity.fileName === LEGACY_FORK_QUICK_SPOT_FILE &&
+    identity.sqlHash === LEGACY_FORK_QUICK_SPOT_SQL_HASH &&
+    identity.scriptHash === LEGACY_FORK_QUICK_SPOT_SCRIPT_HASH
+  );
+}
+
+function verifyExistingRuntimeManifest(
+  existing: MigrationRuntimeManifest,
+  expected: MigrationRuntimeManifest,
+  databaseVersion: number,
+  skipSeq?: number,
+): void {
+  const expectedBySeq = new Map(expected.migrations.map((identity) => [identity.seq, identity]));
+  const existingBySeq = new Map(existing.migrations.map((identity) => [identity.seq, identity]));
+  for (const identity of existing.migrations) {
+    if (identity.seq > databaseVersion || identity.seq === skipSeq) continue;
+    const current = expectedBySeq.get(identity.seq);
+    if (!current) {
+      throw new MigrationRuntimeManifestError(
+        'applied-migration-missing-from-application',
+        identity.seq,
+        identity.fileName,
+      );
+    }
+    if (!runtimeIdentityMatches(identity, current)) {
+      throw new Error(
+        `applied migration runtime identity changed at seq ${identity.seq} (${identity.fileName})`,
+      );
+    }
+  }
+  for (const identity of expected.migrations) {
+    if (identity.seq > databaseVersion || identity.seq === skipSeq) continue;
+    const applied = existingBySeq.get(identity.seq);
+    if (!applied || !runtimeIdentityMatches(applied, identity)) {
+      throw new Error(`applied migration runtime identity missing at seq ${identity.seq}`);
+    }
+  }
+}
 
 /**
  * 这个 fork 曾在 seq 170 发布过一条 no-op 迁移 `0170_quick_spot.sql`（同名配套
@@ -241,44 +288,73 @@ const UPSTREAM_SUBAGENT_FILE = '0170_subagent_transcript_entries.sql';
  * `0170_subagent_transcript_entries.sql`，fork 合并时把它挪到 0171。用旧 fork 包
  * 升上来的数据库记录的仍是旧身份，runtime identity 校验会拒绝启动。
  *
- * 这里只认领这一种历史形状：schema_version 恰为 170 且 migration_history 的
- * 170 行是旧文件名。补跑上游 0170 的 DDL（本身幂等），改写历史行与 sidecar
- * manifest，之后的 0171 正常 apply。其它任何身份变化仍然失败关闭。
+ * 这里只认领这一种精确历史指纹：
+ * - schema_version 恰为 170；
+ * - 若 sidecar 存在，除 seq 170 为旧 fork quick_spot 精确指纹外，其余已应用 seq
+ *   必须先全部通过校验（否则直接 fail-closed，绝不修改数据库）；
+ * - migration_history 的 seq 170 为旧 fork 精确指纹（首次认领），或已在上次认领中
+ *   切换为上游 0170 但 sidecar 尚未落盘前进程中断（崩溃恢复）。
+ *
+ * 认领在单个事务内补跑上游 0170 的幂等 DDL 并改写历史行，sidecar 由调用方末尾统一
+ * 原子写入，之后的 0171 正常 apply。其它任何身份变化仍然失败关闭。
  */
 function adoptLegacyForkQuickSpotLineage(
   db: Database.Database,
-  dbFilePath: string,
   drizzleDir: string,
   databaseVersion: number,
+  expected: MigrationRuntimeManifest,
+  existing: MigrationRuntimeManifest | null,
 ): boolean {
-  if (databaseVersion !== 170) return false;
-  let applied: { file_name: string } | undefined;
+  if (databaseVersion !== LEGACY_FORK_QUICK_SPOT_SEQ) return false;
+  const upstream = expected.migrations.find(
+    (identity) => identity.seq === LEGACY_FORK_QUICK_SPOT_SEQ,
+  );
+  if (!upstream || upstream.fileName !== UPSTREAM_SUBAGENT_FILE) return false;
+
+  if (existing) {
+    const existingAtSeq = existing.migrations.find(
+      (identity) => identity.seq === LEGACY_FORK_QUICK_SPOT_SEQ,
+    );
+    if (!existingAtSeq || !isLegacyForkQuickSpotIdentity(existingAtSeq)) {
+      return false;
+    }
+  }
+
+  let applied: { file_name: string; content_hash: string } | undefined;
   try {
     applied = db
-      .prepare('SELECT file_name FROM migration_history WHERE seq = 170')
-      .get() as { file_name: string } | undefined;
+      .prepare('SELECT file_name, content_hash FROM migration_history WHERE seq = ?')
+      .get(LEGACY_FORK_QUICK_SPOT_SEQ) as
+      | { file_name: string; content_hash: string }
+      | undefined;
   } catch {
     return false;
   }
-  if (applied?.file_name !== LEGACY_FORK_QUICK_SPOT_FILE) return false;
-  const expected = createMigrationRuntimeManifest(drizzleDir);
-  const upstream = expected.migrations.find((identity) => identity.seq === 170);
-  if (!upstream || upstream.fileName !== UPSTREAM_SUBAGENT_FILE) return false;
+  const matchesLegacyHistory =
+    applied?.file_name === LEGACY_FORK_QUICK_SPOT_FILE &&
+    applied.content_hash === LEGACY_FORK_QUICK_SPOT_SQL_HASH;
+  const matchesRecoveredHistory =
+    existing !== null &&
+    applied?.file_name === upstream.fileName &&
+    applied.content_hash === upstream.sqlHash;
+  if (!matchesLegacyHistory && !matchesRecoveredHistory) return false;
 
-  db.exec(fs.readFileSync(path.join(drizzleDir, upstream.fileName), 'utf8'));
-  db.prepare('UPDATE migration_history SET file_name = ?, content_hash = ? WHERE seq = 170').run(
-    upstream.fileName,
-    upstream.sqlHash,
-  );
-  const existing = readMigrationRuntimeManifest(dbFilePath);
+  // 在修改任何 DB 状态前，先确认 seq < 170 的既有 sidecar 身份全部合法。
   if (existing) {
-    writeMigrationRuntimeManifestFile(dbFilePath, {
-      ...existing,
-      migrations: existing.migrations.map((identity) =>
-        identity.seq === 170 ? { ...upstream } : identity,
-      ),
-    });
+    verifyExistingRuntimeManifest(existing, expected, databaseVersion, LEGACY_FORK_QUICK_SPOT_SEQ);
   }
+
+  const upstreamSql = fs.readFileSync(path.join(drizzleDir, upstream.fileName), 'utf8');
+  db.transaction(() => {
+    db.exec(upstreamSql);
+    if (matchesLegacyHistory) {
+      db.prepare('UPDATE migration_history SET file_name = ?, content_hash = ? WHERE seq = ?').run(
+        upstream.fileName,
+        upstream.sqlHash,
+        LEGACY_FORK_QUICK_SPOT_SEQ,
+      );
+    }
+  })();
   return true;
 }
 
@@ -300,37 +376,13 @@ export function prepareMigrationRuntimeManifest(
   if (!Number.isSafeInteger(databaseVersion) || databaseVersion < -1) {
     throw new Error(`invalid database schema_version for runtime manifest: ${databaseVersion}`);
   }
-  const adoptedLegacyQuickSpot = db
-    ? adoptLegacyForkQuickSpotLineage(db, dbFilePath, drizzleDir, databaseVersion)
-    : false;
   const expected = createMigrationRuntimeManifest(drizzleDir);
   const existing = readMigrationRuntimeManifest(dbFilePath);
-  if (existing) {
-    const expectedBySeq = new Map(expected.migrations.map((identity) => [identity.seq, identity]));
-    const existingBySeq = new Map(existing.migrations.map((identity) => [identity.seq, identity]));
-    for (const identity of existing.migrations) {
-      if (identity.seq > databaseVersion) continue;
-      const current = expectedBySeq.get(identity.seq);
-      if (!current) {
-        throw new MigrationRuntimeManifestError(
-          'applied-migration-missing-from-application',
-          identity.seq,
-          identity.fileName,
-        );
-      }
-      if (!runtimeIdentityMatches(identity, current)) {
-        throw new Error(
-          `applied migration runtime identity changed at seq ${identity.seq} (${identity.fileName})`,
-        );
-      }
-    }
-    for (const identity of expected.migrations) {
-      if (identity.seq > databaseVersion) continue;
-      const applied = existingBySeq.get(identity.seq);
-      if (!applied || !runtimeIdentityMatches(applied, identity)) {
-        throw new Error(`applied migration runtime identity missing at seq ${identity.seq}`);
-      }
-    }
+  const adoptedLegacyQuickSpot = db
+    ? adoptLegacyForkQuickSpotLineage(db, drizzleDir, databaseVersion, expected, existing)
+    : false;
+  if (existing && !adoptedLegacyQuickSpot) {
+    verifyExistingRuntimeManifest(existing, expected, databaseVersion);
   }
 
   const next: MigrationRuntimeManifest = {

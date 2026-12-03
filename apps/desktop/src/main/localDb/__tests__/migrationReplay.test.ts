@@ -752,10 +752,12 @@ describeMigrationReplay('migration replay', () => {
   it('adopts a database that recorded the fork quick_spot migration at seq 170', () => {
     const { db, cleanup } = createTempDb();
     try {
+      const legacySqlHash = 'b4e0497804e46e0a0b0b8c31975b062152d551bac49c3c2e80932567b4085dcd';
+      const legacyScriptHash = '3a536b3cc1c54bbca667b428d08aef14e1ee5ed6a6470a5491c46be3a557fc8b';
       db.exec("CREATE TABLE migration_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL); CREATE TABLE migration_history (seq INTEGER PRIMARY KEY, file_name TEXT NOT NULL, content_hash TEXT NOT NULL, applied_at INTEGER NOT NULL)");
       db.exec("CREATE TABLE bot_profiles (id TEXT PRIMARY KEY, status_artwork TEXT NOT NULL DEFAULT '')");
       db.exec("INSERT INTO migration_meta (key, value) VALUES ('schema_version', '170')");
-      db.exec("INSERT INTO migration_history (seq, file_name, content_hash, applied_at) VALUES (170, '0170_quick_spot.sql', 'legacy', 1)");
+      db.prepare("INSERT INTO migration_history (seq, file_name, content_hash, applied_at) VALUES (170, '0170_quick_spot.sql', ?, 1)").run(legacySqlHash);
       // The sidecar an older fork build wrote: everything matches this checkout
       // except seq 170, which still names the no-op quick_spot migration.
       const expected = createMigrationRuntimeManifest(drizzleDir());
@@ -766,7 +768,12 @@ describeMigrationReplay('migration replay', () => {
           legacyBaselineVersion: 170,
           migrations: expected.migrations.map((identity) =>
             identity.seq === 170
-              ? { seq: 170, fileName: '0170_quick_spot.sql', sqlHash: 'legacy', scriptHash: null }
+              ? {
+                  seq: 170,
+                  fileName: '0170_quick_spot.sql',
+                  sqlHash: legacySqlHash,
+                  scriptHash: legacyScriptHash,
+                }
               : identity,
           ),
         }),
@@ -785,9 +792,131 @@ describeMigrationReplay('migration replay', () => {
         'entry',
       ]);
 
+      const sidecar = JSON.parse(readFileSync(migrationRuntimeManifestPath(db.name), 'utf8')) as {
+        migrations: Array<{ seq: number; fileName: string }>;
+      };
+      expect(sidecar.migrations.find((m) => m.seq === 170)?.fileName).toBe(
+        '0170_subagent_transcript_entries.sql',
+      );
+
       const replay = runMigrationReplay(db, { drizzleDir: drizzleDir(), currentVersion: 170 });
       expect(replay.applied.map((migration) => migration.seq)).toEqual([171]);
     } finally { cleanup(); }
+  });
+  it('recovers when adoption updated DB at seq 170 but crashed before writing sidecar', () => {
+    const { db, cleanup } = createTempDb();
+    try {
+      const legacySqlHash = 'b4e0497804e46e0a0b0b8c31975b062152d551bac49c3c2e80932567b4085dcd';
+      const legacyScriptHash = '3a536b3cc1c54bbca667b428d08aef14e1ee5ed6a6470a5491c46be3a557fc8b';
+      const expected = createMigrationRuntimeManifest(drizzleDir());
+      const upstream170 = expected.migrations.find((m) => m.seq === 170)!;
+      db.exec("CREATE TABLE migration_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL); CREATE TABLE migration_history (seq INTEGER PRIMARY KEY, file_name TEXT NOT NULL, content_hash TEXT NOT NULL, applied_at INTEGER NOT NULL)");
+      db.exec("INSERT INTO migration_meta (key, value) VALUES ('schema_version', '170')");
+      db.prepare("INSERT INTO migration_history (seq, file_name, content_hash, applied_at) VALUES (170, ?, ?, 1)").run(
+        upstream170.fileName,
+        upstream170.sqlHash,
+      );
+      writeFileSync(
+        migrationRuntimeManifestPath(db.name),
+        JSON.stringify({
+          ...expected,
+          legacyBaselineVersion: 170,
+          migrations: expected.migrations.map((identity) =>
+            identity.seq === 170
+              ? {
+                  seq: 170,
+                  fileName: '0170_quick_spot.sql',
+                  sqlHash: legacySqlHash,
+                  scriptHash: legacyScriptHash,
+                }
+              : identity,
+          ),
+        }),
+      );
+
+      const prepared = prepareMigrationRuntimeManifest(db.name, drizzleDir(), 170, db);
+      expect(prepared.adoptedLegacyQuickSpot).toBe(true);
+      expect(columnNames(db, 'subagent_transcript_entries')).toContain('event_id');
+      const sidecar = JSON.parse(readFileSync(migrationRuntimeManifestPath(db.name), 'utf8')) as {
+        migrations: Array<{ seq: number; fileName: string }>;
+      };
+      expect(sidecar.migrations.find((m) => m.seq === 170)?.fileName).toBe(
+        '0170_subagent_transcript_entries.sql',
+      );
+    } finally { cleanup(); }
+  });
+  it('refuses quick_spot adoption without mutating DB when an earlier seq drifted or seq 170 hash mismatches', () => {
+    const legacySqlHash = 'b4e0497804e46e0a0b0b8c31975b062152d551bac49c3c2e80932567b4085dcd';
+    const legacyScriptHash = '3a536b3cc1c54bbca667b428d08aef14e1ee5ed6a6470a5491c46be3a557fc8b';
+    const expected = createMigrationRuntimeManifest(drizzleDir());
+
+    // Case A: seq 169 in sidecar drifted -> must throw before touching DB or sidecar.
+    const drifted = createTempDb();
+    try {
+      drifted.db.exec("CREATE TABLE migration_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL); CREATE TABLE migration_history (seq INTEGER PRIMARY KEY, file_name TEXT NOT NULL, content_hash TEXT NOT NULL, applied_at INTEGER NOT NULL)");
+      drifted.db.exec("INSERT INTO migration_meta (key, value) VALUES ('schema_version', '170')");
+      drifted.db.prepare("INSERT INTO migration_history (seq, file_name, content_hash, applied_at) VALUES (170, '0170_quick_spot.sql', ?, 1)").run(legacySqlHash);
+      writeFileSync(
+        migrationRuntimeManifestPath(drifted.db.name),
+        JSON.stringify({
+          ...expected,
+          legacyBaselineVersion: 170,
+          migrations: expected.migrations.map((identity) => {
+            if (identity.seq === 169) return { ...identity, sqlHash: 'tampered-169' };
+            if (identity.seq === 170) {
+              return {
+                seq: 170,
+                fileName: '0170_quick_spot.sql',
+                sqlHash: legacySqlHash,
+                scriptHash: legacyScriptHash,
+              };
+            }
+            return identity;
+          }),
+        }),
+      );
+
+      expect(() =>
+        prepareMigrationRuntimeManifest(drifted.db.name, drizzleDir(), 170, drifted.db),
+      ).toThrow(/applied migration runtime identity changed at seq 169/);
+      expect(
+        drifted.db.prepare('SELECT file_name FROM migration_history WHERE seq = 170').pluck().get(),
+      ).toBe('0170_quick_spot.sql');
+      expect(columnNames(drifted.db, 'subagent_transcript_entries')).toEqual([]);
+    } finally { drifted.cleanup(); }
+
+    // Case B: seq 170 has wrong hash -> must fail closed and leave DB untouched.
+    const wrongHash = createTempDb();
+    try {
+      wrongHash.db.exec("CREATE TABLE migration_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL); CREATE TABLE migration_history (seq INTEGER PRIMARY KEY, file_name TEXT NOT NULL, content_hash TEXT NOT NULL, applied_at INTEGER NOT NULL)");
+      wrongHash.db.exec("INSERT INTO migration_meta (key, value) VALUES ('schema_version', '170')");
+      wrongHash.db.exec("INSERT INTO migration_history (seq, file_name, content_hash, applied_at) VALUES (170, '0170_quick_spot.sql', 'unexpected-hash', 1)");
+      writeFileSync(
+        migrationRuntimeManifestPath(wrongHash.db.name),
+        JSON.stringify({
+          ...expected,
+          legacyBaselineVersion: 170,
+          migrations: expected.migrations.map((identity) =>
+            identity.seq === 170
+              ? {
+                  seq: 170,
+                  fileName: '0170_quick_spot.sql',
+                  sqlHash: 'unexpected-hash',
+                  scriptHash: legacyScriptHash,
+                }
+              : identity,
+          ),
+        }),
+      );
+
+      expect(() =>
+        prepareMigrationRuntimeManifest(wrongHash.db.name, drizzleDir(), 170, wrongHash.db),
+      ).toThrow(/applied migration runtime identity changed at seq 170/);
+      expect(
+        wrongHash.db.prepare('SELECT file_name FROM migration_history WHERE seq = 170').pluck().get(),
+      ).toBe('0170_quick_spot.sql');
+      expect(columnNames(wrongHash.db, 'subagent_transcript_entries')).toEqual([]);
+    } finally { wrongHash.cleanup(); }
   });
   it('defaults sessions.notifications_muted to unmuted on a populated database', () => {
     const { db, cleanup } = createTempDb();
