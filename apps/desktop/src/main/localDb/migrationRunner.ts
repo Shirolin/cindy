@@ -232,6 +232,56 @@ function readMigrationRuntimeManifest(dbFilePath: string): MigrationRuntimeManif
   }
 }
 
+const LEGACY_FORK_QUICK_SPOT_FILE = '0170_quick_spot.sql';
+const UPSTREAM_SUBAGENT_FILE = '0170_subagent_transcript_entries.sql';
+
+/**
+ * 这个 fork 曾在 seq 170 发布过一条 no-op 迁移 `0170_quick_spot.sql`（同名配套
+ * 脚本给 bot_profiles 补 status_artwork 列）。上游后来在同一个 seq 发布了
+ * `0170_subagent_transcript_entries.sql`，fork 合并时把它挪到 0171。用旧 fork 包
+ * 升上来的数据库记录的仍是旧身份，runtime identity 校验会拒绝启动。
+ *
+ * 这里只认领这一种历史形状：schema_version 恰为 170 且 migration_history 的
+ * 170 行是旧文件名。补跑上游 0170 的 DDL（本身幂等），改写历史行与 sidecar
+ * manifest，之后的 0171 正常 apply。其它任何身份变化仍然失败关闭。
+ */
+function adoptLegacyForkQuickSpotLineage(
+  db: Database.Database,
+  dbFilePath: string,
+  drizzleDir: string,
+  databaseVersion: number,
+): boolean {
+  if (databaseVersion !== 170) return false;
+  let applied: { file_name: string } | undefined;
+  try {
+    applied = db
+      .prepare('SELECT file_name FROM migration_history WHERE seq = 170')
+      .get() as { file_name: string } | undefined;
+  } catch {
+    return false;
+  }
+  if (applied?.file_name !== LEGACY_FORK_QUICK_SPOT_FILE) return false;
+  const expected = createMigrationRuntimeManifest(drizzleDir);
+  const upstream = expected.migrations.find((identity) => identity.seq === 170);
+  if (!upstream || upstream.fileName !== UPSTREAM_SUBAGENT_FILE) return false;
+
+  db.exec(fs.readFileSync(path.join(drizzleDir, upstream.fileName), 'utf8'));
+  db.prepare('UPDATE migration_history SET file_name = ?, content_hash = ? WHERE seq = 170').run(
+    upstream.fileName,
+    upstream.sqlHash,
+  );
+  const existing = readMigrationRuntimeManifest(dbFilePath);
+  if (existing) {
+    writeMigrationRuntimeManifestFile(dbFilePath, {
+      ...existing,
+      migrations: existing.migrations.map((identity) =>
+        identity.seq === 170 ? { ...upstream } : identity,
+      ),
+    });
+  }
+  return true;
+}
+
 /**
  * primary 在执行 migration 前准备 runtime identity intent。
  *
@@ -245,10 +295,14 @@ export function prepareMigrationRuntimeManifest(
   dbFilePath: string,
   drizzleDir: string,
   databaseVersion: number,
-): { bootstrappedLegacyBaseline: boolean } {
+  db?: Database.Database,
+): { bootstrappedLegacyBaseline: boolean; adoptedLegacyQuickSpot: boolean } {
   if (!Number.isSafeInteger(databaseVersion) || databaseVersion < -1) {
     throw new Error(`invalid database schema_version for runtime manifest: ${databaseVersion}`);
   }
+  const adoptedLegacyQuickSpot = db
+    ? adoptLegacyForkQuickSpotLineage(db, dbFilePath, drizzleDir, databaseVersion)
+    : false;
   const expected = createMigrationRuntimeManifest(drizzleDir);
   const existing = readMigrationRuntimeManifest(dbFilePath);
   if (existing) {
@@ -287,7 +341,7 @@ export function prepareMigrationRuntimeManifest(
   if (!existing || JSON.stringify(existing) !== JSON.stringify(next)) {
     writeMigrationRuntimeManifestFile(dbFilePath, next);
   }
-  return { bootstrappedLegacyBaseline: existing === null };
+  return { bootstrappedLegacyBaseline: existing === null, adoptedLegacyQuickSpot };
 }
 
 export function listMigrations(drizzleDir: string): MigrationFile[] {

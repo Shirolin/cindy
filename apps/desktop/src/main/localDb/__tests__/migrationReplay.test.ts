@@ -17,6 +17,7 @@ import { createBetterSqliteDatabase } from '../betterSqliteFactory';
 import { clearCurrentDbClient, setCurrentDbClient } from '../client/current';
 import type { DbClient } from '../client/DbClient';
 import {
+  createMigrationRuntimeManifest,
   listMigrations,
   migrationRuntimeManifestPath,
   prepareMigrationRuntimeManifest,
@@ -746,6 +747,46 @@ describeMigrationReplay('migration replay', () => {
       expect(db.prepare('SELECT id, current_version, avatar, status_artwork FROM bot_profiles').all()).toEqual([
         { id: 'b1', current_version: 2, avatar: '🐱', status_artwork: '' },
       ]);
+    } finally { cleanup(); }
+  });
+  it('adopts a database that recorded the fork quick_spot migration at seq 170', () => {
+    const { db, cleanup } = createTempDb();
+    try {
+      db.exec("CREATE TABLE migration_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL); CREATE TABLE migration_history (seq INTEGER PRIMARY KEY, file_name TEXT NOT NULL, content_hash TEXT NOT NULL, applied_at INTEGER NOT NULL)");
+      db.exec("CREATE TABLE bot_profiles (id TEXT PRIMARY KEY, status_artwork TEXT NOT NULL DEFAULT '')");
+      db.exec("INSERT INTO migration_meta (key, value) VALUES ('schema_version', '170')");
+      db.exec("INSERT INTO migration_history (seq, file_name, content_hash, applied_at) VALUES (170, '0170_quick_spot.sql', 'legacy', 1)");
+      // The sidecar an older fork build wrote: everything matches this checkout
+      // except seq 170, which still names the no-op quick_spot migration.
+      const expected = createMigrationRuntimeManifest(drizzleDir());
+      writeFileSync(
+        migrationRuntimeManifestPath(db.name),
+        JSON.stringify({
+          ...expected,
+          legacyBaselineVersion: 170,
+          migrations: expected.migrations.map((identity) =>
+            identity.seq === 170
+              ? { seq: 170, fileName: '0170_quick_spot.sql', sqlHash: 'legacy', scriptHash: null }
+              : identity,
+          ),
+        }),
+      );
+
+      const prepared = prepareMigrationRuntimeManifest(db.name, drizzleDir(), 170, db);
+      expect(prepared.adoptedLegacyQuickSpot).toBe(true);
+      expect(
+        db.prepare('SELECT file_name FROM migration_history WHERE seq = 170').pluck().get(),
+      ).toBe('0170_subagent_transcript_entries.sql');
+      expect(columnNames(db, 'subagent_transcript_entries')).toEqual([
+        'sequence',
+        'run_id',
+        'event_id',
+        'revision',
+        'entry',
+      ]);
+
+      const replay = runMigrationReplay(db, { drizzleDir: drizzleDir(), currentVersion: 170 });
+      expect(replay.applied.map((migration) => migration.seq)).toEqual([171]);
     } finally { cleanup(); }
   });
   it('defaults sessions.notifications_muted to unmuted on a populated database', () => {
