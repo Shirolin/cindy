@@ -27,6 +27,7 @@ import { useEffect, useState } from 'react';
 
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useStatusAvatarBreathing } from '@/hooks/useStatusAvatarBreathing';
+import { useStatusAvatarEnabled } from '@/hooks/useStatusAvatarEnabled';
 import { useAppHidden, useStatusArtworkTransition } from './useStatusArtworkTransition';
 
 import cindyPresetAvatar from '@/assets/bot-presets/cindy.png';
@@ -185,8 +186,10 @@ export function BotAvatar({ bot, size = 'md', className, status }: BotAvatarProp
   // The local copy first; if it cannot load (e.g. recycled meanwhile), the original address.
   const candidates = waiting ? [] : [...new Set([cached, original].filter((value): value is string => !!value))];
   const candidateKey = candidates.join('\n');
+  const statusAvatarEnabled = useStatusAvatarEnabled();
+  const effectiveStatus = statusAvatarEnabled ? status : undefined;
   const [failed, setFailed] = useState<readonly string[]>([]);
-  useEffect(() => setFailed([]), [candidateKey, status]);
+  useEffect(() => setFailed([]), [candidateKey, effectiveStatus]);
   const visibleArtwork = candidates.find((candidate) => !failed.includes(candidate)) ?? null;
   // Anything that is not one grapheme (an unresolved sentinel, an address whose image failed)
   // falls through to the initial rather than painting the raw string.
@@ -195,14 +198,14 @@ export function BotAvatar({ bot, size = 'md', className, status }: BotAvatarProp
   const initial = waiting ? '' : fallbackInitial;
   // The Bot's own portrait for this status first; a broken or missing one falls
   // back to the bundled portrait rather than the ordinary avatar.
-  const ownStatusArtwork = status ? bot.statusArtwork?.[status] ?? null : null;
+  const ownStatusArtwork = effectiveStatus ? bot.statusArtwork?.[effectiveStatus] ?? null : null;
   // Motion is opt-out: the animated portrait is the default, and asking for
   // reduced motion or hiding the window falls back to the still PNG of the same drawing.
   const reducedMotion = useReducedMotion();
   const appHidden = useAppHidden();
   const still = reducedMotion || appHidden;
-  const bundledStatusArtwork = status ? (still ? STATUS_ARTWORK : STATUS_ANIMATION)[status] : null;
-  const statusCandidates = status
+  const bundledStatusArtwork = effectiveStatus ? (still ? STATUS_ARTWORK : STATUS_ANIMATION)[effectiveStatus] : null;
+  const statusCandidates = effectiveStatus
     ? [
         ownStatusArtwork
           ? rewriteToRemoteMediaOrigin(ownStatusArtwork, bot.deviceId ? { kind: 'device', deviceId: bot.deviceId } : undefined)
@@ -220,7 +223,7 @@ export function BotAvatar({ bot, size = 'md', className, status }: BotAvatarProp
     enteringLayerRef: enteringLayer,
     rootRef: root,
     popping,
-  } = useStatusArtworkTransition(statusArtwork, status, still);
+  } = useStatusArtworkTransition(statusArtwork, effectiveStatus, still);
   return (
     <span
       ref={root}
@@ -231,7 +234,7 @@ export function BotAvatar({ bot, size = 'md', className, status }: BotAvatarProp
         // Running breathes on the sidebar's running loop, with a narrower range:
         // a portrait dipping to the dot's 0.3 reads as a broken image. The
         // global switch keeps it still for people who dislike the pulsing.
-        status === 'running' && breathingEnabled && 'status-artwork-breathing',
+        effectiveStatus === 'running' && breathingEnabled && 'status-artwork-breathing',
         popping && 'status-artwork-done-pop',
         className,
       )}
@@ -259,11 +262,11 @@ export function BotAvatar({ bot, size = 'md', className, status }: BotAvatarProp
               // decoded, so a slow portrait never flashes blank over the old one.
               onLoad={layer.entering ? markEnteringLoaded : undefined}
               // Status queries and snapshots identify only the incoming portrait.
-              data-bot-status-artwork={layer.current ? status : undefined}
+              data-bot-status-artwork={layer.current ? effectiveStatus : undefined}
               className={cn(
                 'pointer-events-none absolute inset-0 h-full w-full select-none rounded-full object-cover',
                 layer.entering && (enteringLoaded ? 'status-artwork-in' : 'opacity-0'),
-                status && BUNDLED_STATUS_SOURCES.has(layer.src) &&
+                effectiveStatus && BUNDLED_STATUS_SOURCES.has(layer.src) &&
                   'outline outline-1 -outline-offset-1 outline-[color-mix(in_srgb,var(--text-primary)_48%,transparent)]',
               )}
             />

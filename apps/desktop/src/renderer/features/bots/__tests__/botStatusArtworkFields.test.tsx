@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BotProfile } from '../botStore';
 import { BotStatusArtworkFields } from '../BotStatusArtworkFields';
 import { setStatusAvatarBreathing } from '@/hooks/useStatusAvatarBreathing';
+import { setStatusAvatarEnabled } from '@/hooks/useStatusAvatarEnabled';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -13,6 +14,7 @@ vi.mock('react-i18next', () => ({
 afterEach(() => {
   cleanup();
   setStatusAvatarBreathing(true);
+  setStatusAvatarEnabled(true);
 });
 
 const bot = {
@@ -66,5 +68,70 @@ describe('Bot status artwork settings', () => {
     onSet.mockRejectedValueOnce(new Error("Error invoking remote method: Error: [INVALID_ARGUMENT] 图片格式不受支持"));
     fireEvent.click(screen.getByText('bots.statusArtwork.clear'));
     await screen.findByText('图片格式不受支持');
+  });
+
+  it('collapses status artwork details and remembers the master toggle across mounts', async () => {
+    const onAvatarColorChange = vi.fn();
+    const { container } = render(
+      <BotStatusArtworkFields
+        bot={bot}
+        avatarColor="violet"
+        onSet={vi.fn(async () => {})}
+        onAvatarColorChange={onAvatarColorChange}
+      />,
+    );
+    const master = screen.getByRole('switch', { name: 'bots.statusArtwork.enabledTitle' });
+    expect(master.getAttribute('aria-checked')).toBe('true');
+    expect(container.querySelectorAll('[data-bot-status-artwork]')).toHaveLength(6);
+    expect(screen.getByRole('radiogroup', { name: 'bots.statusArtwork.backgroundColorTitle' })).toBeTruthy();
+
+    fireEvent.click(master);
+    await waitFor(() => expect(localStorage.getItem('bots.statusAvatarEnabled')).toBe('false'));
+    expect(container.querySelectorAll('[data-bot-status-artwork]')).toHaveLength(0);
+    expect(screen.queryByRole('radiogroup', { name: 'bots.statusArtwork.backgroundColorTitle' })).toBeNull();
+    expect(screen.queryByRole('switch', { name: 'bots.statusArtwork.breathingTitle' })).toBeNull();
+
+    cleanup();
+    render(
+      <BotStatusArtworkFields
+        bot={bot}
+        avatarColor="violet"
+        onSet={vi.fn(async () => {})}
+        onAvatarColorChange={onAvatarColorChange}
+      />,
+    );
+    expect(
+      screen.getByRole('switch', { name: 'bots.statusArtwork.enabledTitle' }).getAttribute('aria-checked'),
+    ).toBe('false');
+  });
+
+  it('lets users pick from the 9 registered hues and previews the chosen background color', () => {
+    const onAvatarColorChange = vi.fn();
+    const { container, rerender } = render(
+      <BotStatusArtworkFields
+        bot={bot}
+        avatarColor="violet"
+        onSet={vi.fn(async () => {})}
+        onAvatarColorChange={onAvatarColorChange}
+      />,
+    );
+    const radios = screen.getAllByRole('radio');
+    expect(radios).toHaveLength(9);
+    expect(screen.getByRole('radio', { name: 'bots.statusArtwork.hue.violet' }).getAttribute('aria-checked')).toBe('true');
+
+    fireEvent.click(screen.getByRole('radio', { name: 'bots.statusArtwork.hue.teal' }));
+    expect(onAvatarColorChange).toHaveBeenCalledWith('teal');
+
+    rerender(
+      <BotStatusArtworkFields
+        bot={bot}
+        avatarColor="teal"
+        onSet={vi.fn(async () => {})}
+        onAvatarColorChange={onAvatarColorChange}
+      />,
+    );
+    expect(screen.getByRole('radio', { name: 'bots.statusArtwork.hue.teal' }).getAttribute('aria-checked')).toBe('true');
+    const previewRoot = container.querySelector('[data-bot-status-artwork="idle"]')?.closest('span.rounded-full');
+    expect((previewRoot as HTMLElement | null)?.style.backgroundColor).toBe('var(--bot-avatar-teal-bg)');
   });
 });

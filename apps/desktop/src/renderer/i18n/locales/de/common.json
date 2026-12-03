@@ -12553,7 +12553,22 @@
       "clear": "Standardbild wiederherstellen",
       "failed": "Avatar konnte nicht gespeichert werden",
       "breathingTitle": "Atmender Avatar bei der Arbeit",
-      "breathingHint": "Während dein Freund arbeitet, pulsiert der Avatar sanft. Ausschalten hält ihn still."
+      "breathingHint": "Während dein Freund arbeitet, pulsiert der Avatar sanft. Ausschalten hält ihn still.",
+      "enabledTitle": "Status-Avatare anzeigen",
+      "enabledHint": "Avatare in der Seitenleiste je nach Status wechseln. Aus zeigt den normalen Avatar.",
+      "backgroundColorTitle": "Hintergrundfarbe",
+      "backgroundColorHint": "Wird hinter den transparenten Standard-Status-Avataren und dem normalen Avatar verwendet.",
+      "hue": {
+        "red": "Rot",
+        "orange": "Orange",
+        "amber": "Bernstein",
+        "green": "Grün",
+        "teal": "Petrol",
+        "blue": "Blau",
+        "violet": "Violett",
+        "pink": "Rosa",
+        "graphite": "Graphit"
+      }
     },
     "workbench": {
       "ownedMark": "Gehört zu {{names}}",

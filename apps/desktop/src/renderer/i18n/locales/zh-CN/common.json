@@ -12505,7 +12505,22 @@
       "clear": "恢复默认",
       "failed": "保存失败",
       "breathingTitle": "工作中头像呼吸",
-      "breathingHint": "伙伴正在工作时，头像会轻微明暗起伏。关闭后保持静止。"
+      "breathingHint": "伙伴正在工作时，头像会轻微明暗起伏。关闭后保持静止。",
+      "enabledTitle": "启用伙伴状态头像",
+      "enabledHint": "根据伙伴状态在侧栏自动换图。关闭后改回显示伙伴常规头像。",
+      "backgroundColorTitle": "背景颜色",
+      "backgroundColorHint": "用于默认透明状态头像与常规头像的底色。",
+      "hue": {
+        "red": "红色",
+        "orange": "橙色",
+        "amber": "琥珀色",
+        "green": "绿色",
+        "teal": "青色",
+        "blue": "蓝色",
+        "violet": "紫色",
+        "pink": "粉色",
+        "graphite": "石墨灰"
+      }
     },
     "workbench": {
       "ownedMark": "归属 {{names}}",

@@ -12505,7 +12505,22 @@
       "clear": "既定の画像に戻す",
       "failed": "アバターを保存できませんでした",
       "breathingTitle": "作業中のアバターの明滅",
-      "breathingHint": "仲間が作業している間、アバターがゆっくり明滅します。オフにすると静止します。"
+      "breathingHint": "仲間が作業している間、アバターがゆっくり明滅します。オフにすると静止します。",
+      "enabledTitle": "ステータスアバターを表示",
+      "enabledHint": "ステータスに応じてサイドバーのアバターを自動で切り替えます。オフにすると通常のアバターを表示します。",
+      "backgroundColorTitle": "背景色",
+      "backgroundColorHint": "デフォルトの透過ステータスアバターと通常アバターの背景に使用されます。",
+      "hue": {
+        "red": "赤",
+        "orange": "オレンジ",
+        "amber": "アンバー",
+        "green": "緑",
+        "teal": "ティール",
+        "blue": "青",
+        "violet": "紫",
+        "pink": "ピンク",
+        "graphite": "グラファイト"
+      }
     },
     "workbench": {
       "ownedMark": "担当：{{names}}",

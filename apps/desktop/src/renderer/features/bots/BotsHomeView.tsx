@@ -612,7 +612,12 @@ export function BotSettings({
           {!invitationPending && target.profile.setStatusArtwork ? (
             <BotStatusArtworkFields
               bot={bot}
+              avatarColor={avatarColor}
               disabled={!target.online}
+              onAvatarColorChange={(hue) => {
+                setAvatarColor(hue);
+                autosave.onEdit('instant');
+              }}
               onSet={(status, input) =>
                 target.profile.setStatusArtwork!(bot.id, status, input).then(() => undefined)
               }

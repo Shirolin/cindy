@@ -12552,7 +12552,22 @@
       "clear": "Use default",
       "failed": "Couldn't save",
       "breathingTitle": "Breathing avatar while working",
-      "breathingHint": "The avatar dims gently while your buddy is working. Turn off to keep it still"
+      "breathingHint": "The avatar dims gently while your buddy is working. Turn off to keep it still",
+      "enabledTitle": "Show status avatars",
+      "enabledHint": "Switch avatars in the sidebar based on status. Turn off to use the regular avatar.",
+      "backgroundColorTitle": "Background color",
+      "backgroundColorHint": "Used behind the default transparent status avatars and regular avatar.",
+      "hue": {
+        "red": "Red",
+        "orange": "Orange",
+        "amber": "Amber",
+        "green": "Green",
+        "teal": "Teal",
+        "blue": "Blue",
+        "violet": "Violet",
+        "pink": "Pink",
+        "graphite": "Graphite"
+      }
     },
     "workbench": {
       "ownedMark": "Belongs to {{names}}",

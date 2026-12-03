@@ -12645,7 +12645,22 @@
       "clear": "Restaurar imagem padrão",
       "failed": "Não foi possível salvar o avatar",
       "breathingTitle": "Respiração do avatar durante o trabalho",
-      "breathingHint": "O avatar escurece suavemente enquanto seu amigo trabalha. Desative para mantê-lo parado."
+      "breathingHint": "O avatar escurece suavemente enquanto seu amigo trabalha. Desative para mantê-lo parado.",
+      "enabledTitle": "Mostrar avatares de status",
+      "enabledHint": "Altera o avatar na barra lateral conforme o status. Desative para usar o avatar normal.",
+      "backgroundColorTitle": "Cor de fundo",
+      "backgroundColorHint": "Usada atrás dos avatares de status transparentes padrão e do avatar normal.",
+      "hue": {
+        "red": "Vermelho",
+        "orange": "Laranja",
+        "amber": "Âmbar",
+        "green": "Verde",
+        "teal": "Azul-petróleo",
+        "blue": "Azul",
+        "violet": "Violeta",
+        "pink": "Rosa",
+        "graphite": "Grafite"
+      }
     },
     "workbench": {
       "ownedMark": "Pertence a {{names}}",

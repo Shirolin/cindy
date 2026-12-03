@@ -12505,7 +12505,22 @@
       "clear": "기본 이미지로 복원",
       "failed": "아바타를 저장하지 못했습니다",
       "breathingTitle": "작업 중 아바타 호흡",
-      "breathingHint": "동반자가 작업하는 동안 아바타가 천천히 밝아졌다 어두워집니다. 끄면 정지합니다."
+      "breathingHint": "동반자가 작업하는 동안 아바타가 천천히 밝아졌다 어두워집니다. 끄면 정지합니다.",
+      "enabledTitle": "상태 아바타 표시",
+      "enabledHint": "상태에 따라 사이드바 아바타를 자동으로 바꿉니다. 끄면 기본 아바타를 표시합니다.",
+      "backgroundColorTitle": "배경색",
+      "backgroundColorHint": "기본 투명 상태 아바타와 일반 아바타의 배경에 사용됩니다.",
+      "hue": {
+        "red": "빨강",
+        "orange": "주황",
+        "amber": "호박색",
+        "green": "초록",
+        "teal": "청록",
+        "blue": "파랑",
+        "violet": "보라",
+        "pink": "분홍",
+        "graphite": "그래파이트"
+      }
     },
     "workbench": {
       "ownedMark": "담당: {{names}}",

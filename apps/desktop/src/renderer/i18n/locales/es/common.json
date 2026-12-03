@@ -12645,7 +12645,22 @@
       "clear": "Restaurar imagen predeterminada",
       "failed": "No se pudo guardar el avatar",
       "breathingTitle": "Respiración del avatar al trabajar",
-      "breathingHint": "El avatar se atenúa suavemente mientras tu amigo trabaja. Desactívalo para mantenerlo quieto."
+      "breathingHint": "El avatar se atenúa suavemente mientras tu amigo trabaja. Desactívalo para mantenerlo quieto.",
+      "enabledTitle": "Mostrar avatares de estado",
+      "enabledHint": "Cambia el avatar en la barra lateral según el estado. Desactívalo para mostrar el avatar normal.",
+      "backgroundColorTitle": "Color de fondo",
+      "backgroundColorHint": "Se usa detrás de los avatares de estado transparentes predeterminados y del avatar normal.",
+      "hue": {
+        "red": "Rojo",
+        "orange": "Naranja",
+        "amber": "Ámbar",
+        "green": "Verde",
+        "teal": "Verde azulado",
+        "blue": "Azul",
+        "violet": "Violeta",
+        "pink": "Rosa",
+        "graphite": "Grafito"
+      }
     },
     "workbench": {
       "ownedMark": "Pertenece a {{names}}",

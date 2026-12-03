@@ -12505,7 +12505,22 @@
       "clear": "恢復預設",
       "failed": "未能儲存頭像",
       "breathingTitle": "工作中頭像呼吸",
-      "breathingHint": "夥伴正在工作時，頭像會輕微明暗起伏。關閉後保持靜止。"
+      "breathingHint": "夥伴正在工作時，頭像會輕微明暗起伏。關閉後保持靜止。",
+      "enabledTitle": "啟用夥伴狀態頭像",
+      "enabledHint": "依夥伴狀態在側欄自動換圖。關閉後改回顯示夥伴一般頭像。",
+      "backgroundColorTitle": "背景顏色",
+      "backgroundColorHint": "用於預設透明狀態頭像與一般頭像的底色。",
+      "hue": {
+        "red": "紅色",
+        "orange": "橙色",
+        "amber": "琥珀色",
+        "green": "綠色",
+        "teal": "青色",
+        "blue": "藍色",
+        "violet": "紫色",
+        "pink": "粉色",
+        "graphite": "石墨灰"
+      }
     },
     "workbench": {
       "ownedMark": "所屬夥伴：{{names}}",

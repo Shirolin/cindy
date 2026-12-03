@@ -19,11 +19,13 @@ import {
 } from '../BotAvatar';
 import { resetCompanionAvatarCacheForTests } from '../companionAvatarCache';
 import { setStatusAvatarBreathing } from '@/hooks/useStatusAvatarBreathing';
+import { setStatusAvatarEnabled } from '@/hooks/useStatusAvatarEnabled';
 
 afterEach(() => {
   cleanup();
   resetCompanionAvatarCacheForTests();
   setStatusAvatarBreathing(true);
+  setStatusAvatarEnabled(true);
   document.documentElement.removeAttribute('data-app-hidden');
   delete (window as { electronAPI?: unknown }).electronAPI;
 });
@@ -416,5 +418,24 @@ describe('Bot avatar status portraits', () => {
     });
     expect(container.querySelectorAll('img')).toHaveLength(1);
     expect(container.querySelector('img')?.getAttribute('src')).toMatch(/\.webp$/);
+  });
+
+  it('falls back to the regular avatar when status avatars are globally disabled', () => {
+    const bot = { name: 'Miao', avatar: '🦊', avatarColor: 'teal' };
+    const { container } = render(<BotAvatar bot={bot} status="running" />);
+    expect(container.querySelector('[data-bot-status-artwork="running"]')).not.toBeNull();
+    expect(container.firstElementChild?.className).toContain('status-artwork-breathing');
+
+    act(() => {
+      setStatusAvatarEnabled(false);
+    });
+    expect(container.querySelector('[data-bot-status-artwork]')).toBeNull();
+    expect(container.firstElementChild?.className).not.toContain('status-artwork-breathing');
+    expect(container.textContent).toBe('🦊');
+
+    act(() => {
+      setStatusAvatarEnabled(true);
+    });
+    expect(container.querySelector('[data-bot-status-artwork="running"]')).not.toBeNull();
   });
 });

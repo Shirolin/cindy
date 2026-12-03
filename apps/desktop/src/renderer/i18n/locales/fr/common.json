@@ -12645,7 +12645,22 @@
       "clear": "Rétablir l’image par défaut",
       "failed": "Impossible d’enregistrer l’avatar",
       "breathingTitle": "Respiration de l’avatar en cours de travail",
-      "breathingHint": "L’avatar s’estompe doucement pendant que votre ami travaille. Désactivez pour le garder immobile."
+      "breathingHint": "L’avatar s’estompe doucement pendant que votre ami travaille. Désactivez pour le garder immobile.",
+      "enabledTitle": "Afficher les avatars de statut",
+      "enabledHint": "Change l’avatar dans la barre latérale selon le statut. Désactivez pour afficher l’avatar habituel.",
+      "backgroundColorTitle": "Couleur de fond",
+      "backgroundColorHint": "Utilisée derrière les avatars de statut transparents par défaut et l’avatar habituel.",
+      "hue": {
+        "red": "Rouge",
+        "orange": "Orange",
+        "amber": "Ambre",
+        "green": "Vert",
+        "teal": "Sarcelle",
+        "blue": "Bleu",
+        "violet": "Violet",
+        "pink": "Rose",
+        "graphite": "Graphite"
+      }
     },
     "workbench": {
       "ownedMark": "Appartient à {{names}}",

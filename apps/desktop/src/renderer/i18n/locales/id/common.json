@@ -14422,6 +14422,32 @@
       "aria": "Pilihan latar belakang teman",
       "followApp": "Ikuti aplikasi",
       "followAppHint": "Saat ini mengikuti latar belakang aplikasi: {{name}}"
+    },
+    "statusArtwork": {
+      "title": "Avatar status rekan",
+      "description": "Atur avatar untuk enam status rekan Anda. Bilah sisi otomatis mengganti avatar saat status berubah.",
+      "idle": "Siaga",
+      "choose": "Pilih gambar",
+      "replace": "Ganti",
+      "clear": "Gunakan bawaan",
+      "failed": "Gagal menyimpan",
+      "breathingTitle": "Efek bernapas saat bekerja",
+      "breathingHint": "Avatar sedikit meredup dan terang saat rekan bekerja. Matikan agar tetap diam.",
+      "enabledTitle": "Tampilkan avatar status",
+      "enabledHint": "Ganti avatar di bilah sisi sesuai status. Matikan untuk menampilkan avatar biasa.",
+      "backgroundColorTitle": "Warna latar belakang",
+      "backgroundColorHint": "Digunakan di balik avatar status transparan bawaan dan avatar biasa.",
+      "hue": {
+        "red": "Merah",
+        "orange": "Oranye",
+        "amber": "Amber",
+        "green": "Hijau",
+        "teal": "Teal",
+        "blue": "Biru",
+        "violet": "Ungu",
+        "pink": "Merah muda",
+        "graphite": "Grafit"
+      }
     }
   },
   "common": {

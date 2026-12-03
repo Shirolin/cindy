@@ -12505,7 +12505,22 @@
       "clear": "復原圖",
       "failed": "頭像未能儲存",
       "breathingTitle": "作時頭像呼吸",
-      "breathingHint": "同伴有作，頭像微明微暗。關之則靜。"
+      "breathingHint": "同伴有作，頭像微明微暗。關之則靜。",
+      "enabledTitle": "啟夥伴態像",
+      "enabledHint": "隨夥伴之態易像於側欄；閉之則復示常像。",
+      "backgroundColorTitle": "底色",
+      "backgroundColorHint": "施於預設透明態像及常像之底。",
+      "hue": {
+        "red": "朱",
+        "orange": "橙",
+        "amber": "琥珀",
+        "green": "綠",
+        "teal": "青",
+        "blue": "藍",
+        "violet": "紫",
+        "pink": "粉",
+        "graphite": "墨灰"
+      }
     },
     "workbench": {
       "ownedMark": "所屬同伴：{{names}}",
