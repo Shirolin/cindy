@@ -26,6 +26,7 @@ import { rewriteToRemoteMediaOrigin } from '@/../shared/remoteMediaUrl';
 import { useEffect, useState } from 'react';
 
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useStatusAvatarAnimationOverride } from '@/hooks/useStatusAvatarAnimation';
 import { useStatusAvatarBreathing } from '@/hooks/useStatusAvatarBreathing';
 import { useStatusAvatarEnabled } from '@/hooks/useStatusAvatarEnabled';
 import { useAppHidden, useStatusArtworkTransition } from './useStatusArtworkTransition';
@@ -199,12 +200,16 @@ export function BotAvatar({ bot, size = 'md', className, status }: BotAvatarProp
   // The Bot's own portrait for this status first; a broken or missing one falls
   // back to the bundled portrait rather than the ordinary avatar.
   const ownStatusArtwork = effectiveStatus ? bot.statusArtwork?.[effectiveStatus] ?? null : null;
-  // Motion is opt-out: the animated portrait is the default, and asking for
-  // reduced motion or hiding the window falls back to the still PNG of the same drawing.
+  // Motion follows reduced-motion by default, unless the user explicitly toggled
+  // the status-avatar animation switch. Hidden windows always freeze to still PNG.
   const reducedMotion = useReducedMotion();
+  const animationOverride = useStatusAvatarAnimationOverride();
   const appHidden = useAppHidden();
-  const still = reducedMotion || appHidden;
-  const bundledStatusArtwork = effectiveStatus ? (still ? STATUS_ARTWORK : STATUS_ANIMATION)[effectiveStatus] : null;
+  const playAnimated = animationOverride ?? !reducedMotion;
+  const still = reducedMotion || appHidden || !playAnimated;
+  const bundledStatusArtwork = effectiveStatus
+    ? (playAnimated && !appHidden ? STATUS_ANIMATION : STATUS_ARTWORK)[effectiveStatus]
+    : null;
   const statusCandidates = effectiveStatus
     ? [
         ownStatusArtwork

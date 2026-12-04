@@ -34,7 +34,7 @@ const CHROMA = '0x00FF00';
 // one complete swing.
 const CLIPS = {
   idle: { window: [5.2, 6.4], note: 'eyes open throughout, full tail swing' },
-  running: { window: [2.4, 3.8], note: 'tail swinging out, eyes open' },
+  running: { window: [1.2, 2.6], note: 'typing briskly on mini keyboard, sparkles twinkling, cat tail swinging' },
   done: { window: [2.4, 3.8], note: 'eyes open, thumbs up, sparkle twinkle' },
   error: { window: [0.6, 2.0], note: 'head shake with sweat drops, mouth open' },
   awaiting: { window: [2.4, 3.8], note: 'thinking face, cat tail curled out' },

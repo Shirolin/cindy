@@ -14447,7 +14447,9 @@
         "violet": "Ungu",
         "pink": "Merah muda",
         "graphite": "Grafit"
-      }
+      },
+      "animationTitle": "Putar avatar animasi",
+      "animationHint": "Mengikuti pengaturan animasi sistem secara bawaan. Aktifkan agar avatar status tetap bergerak meski animasi sistem dimatikan."
     }
   },
   "common": {

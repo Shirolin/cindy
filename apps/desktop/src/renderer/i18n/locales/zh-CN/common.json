@@ -12520,7 +12520,9 @@
         "violet": "紫色",
         "pink": "粉色",
         "graphite": "石墨灰"
-      }
+      },
+      "animationTitle": "播放动态头像",
+      "animationHint": "默认跟随系统动效设置。手动开启后，即使系统关闭动画也会播放动态状态头像。"
     },
     "workbench": {
       "ownedMark": "归属 {{names}}",

@@ -18,12 +18,14 @@ import {
   normalizeBotAvatarHue,
 } from '../BotAvatar';
 import { resetCompanionAvatarCacheForTests } from '../companionAvatarCache';
+import { resetStatusAvatarAnimationForTests, setStatusAvatarAnimation } from '@/hooks/useStatusAvatarAnimation';
 import { setStatusAvatarBreathing } from '@/hooks/useStatusAvatarBreathing';
 import { setStatusAvatarEnabled } from '@/hooks/useStatusAvatarEnabled';
 
 afterEach(() => {
   cleanup();
   resetCompanionAvatarCacheForTests();
+  resetStatusAvatarAnimationForTests();
   setStatusAvatarBreathing(true);
   setStatusAvatarEnabled(true);
   document.documentElement.removeAttribute('data-app-hidden');
@@ -437,5 +439,36 @@ describe('Bot avatar status portraits', () => {
       setStatusAvatarEnabled(true);
     });
     expect(container.querySelector('[data-bot-status-artwork="running"]')).not.toBeNull();
+  });
+
+  it('lets the user explicitly enable animated WebP portraits even under reduced motion, while still freezing when hidden', async () => {
+    const bot = { name: 'Miao', avatar: '🤖', avatarColor: 'violet' };
+    const previous = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: String(query).includes('prefers-reduced-motion'),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia;
+    try {
+      const { container } = render(<BotAvatar bot={bot} status="idle" />);
+      expect(container.querySelector('img')?.getAttribute('src')).toMatch(/\.png$/);
+
+      act(() => {
+        setStatusAvatarAnimation(true);
+      });
+      expect(container.querySelector('img')?.getAttribute('src')).toMatch(/\.webp$/);
+
+      await act(async () => {
+        document.documentElement.setAttribute('data-app-hidden', 'true');
+        await Promise.resolve();
+      });
+      expect(container.querySelector('img')?.getAttribute('src')).toMatch(/\.png$/);
+    } finally {
+      window.matchMedia = previous;
+    }
   });
 });

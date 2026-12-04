@@ -12520,7 +12520,9 @@
         "violet": "보라",
         "pink": "분홍",
         "graphite": "그래파이트"
-      }
+      },
+      "animationTitle": "움직이는 아바타 재생",
+      "animationHint": "기본적으로 시스템 애니메이션 설정을 따릅니다. 켜면 시스템 애니메이션이 꺼져 있어도 상태 아바타가 움직입니다."
     },
     "workbench": {
       "ownedMark": "담당: {{names}}",

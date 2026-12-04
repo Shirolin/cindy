@@ -12568,7 +12568,9 @@
         "violet": "Violett",
         "pink": "Rosa",
         "graphite": "Graphit"
-      }
+      },
+      "animationTitle": "Animierte Avatare abspielen",
+      "animationHint": "Folgt standardmäßig den Systemanimationen. Aktivieren, um Status-Avatare auch bei deaktivierten Systemanimationen abzuspielen."
     },
     "workbench": {
       "ownedMark": "Gehört zu {{names}}",

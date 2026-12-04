@@ -11,6 +11,11 @@ import {
 } from '@/components/ui/settings-rows';
 import { Switch } from '@/components/ui/switch';
 import { Tip } from '@/components/ui/tooltip';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
+import {
+  setStatusAvatarAnimation,
+  useStatusAvatarAnimationOverride,
+} from '@/hooks/useStatusAvatarAnimation';
 import {
   setStatusAvatarBreathing,
   useStatusAvatarBreathing,
@@ -64,6 +69,9 @@ export function BotStatusArtworkFields({
   const { t } = useTranslation();
   const id = useId();
   const statusAvatarEnabled = useStatusAvatarEnabled();
+  const reducedMotion = useReducedMotion();
+  const animationOverride = useStatusAvatarAnimationOverride();
+  const animationEnabled = animationOverride ?? !reducedMotion;
   const breathingEnabled = useStatusAvatarBreathing();
   const activeHue = normalizeBotAvatarHue(avatarColor ?? bot.avatarColor);
   const previewBot = { ...bot, avatarColor: activeHue };
@@ -251,6 +259,17 @@ export function BotStatusArtworkFields({
                   />
                 );
               })}
+              <SettingsRow
+                title={<span id={`${id}-animation`}>{t('bots.statusArtwork.animationTitle')}</span>}
+                hint={t('bots.statusArtwork.animationHint')}
+                trailing={
+                  <Switch
+                    checked={animationEnabled}
+                    onCheckedChange={(next) => setStatusAvatarAnimation(next)}
+                    aria-labelledby={`${id}-animation`}
+                  />
+                }
+              />
               <SettingsRow
                 title={<span id={`${id}-breathing`}>{t('bots.statusArtwork.breathingTitle')}</span>}
                 hint={t('bots.statusArtwork.breathingHint')}

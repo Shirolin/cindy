@@ -12660,7 +12660,9 @@
         "violet": "Violet",
         "pink": "Rose",
         "graphite": "Graphite"
-      }
+      },
+      "animationTitle": "Lire les avatars animés",
+      "animationHint": "Suit par défaut le réglage d’animation du système. Activez pour animer les avatars même si les animations système sont désactivées."
     },
     "workbench": {
       "ownedMark": "Appartient à {{names}}",

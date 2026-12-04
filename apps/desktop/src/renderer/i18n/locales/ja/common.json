@@ -12520,7 +12520,9 @@
         "violet": "紫",
         "pink": "ピンク",
         "graphite": "グラファイト"
-      }
+      },
+      "animationTitle": "アニメーションアバターを再生",
+      "animationHint": "既定ではシステムの視覚効果に従います。オンにするとシステムのアニメーションがオフでも再生します。"
     },
     "workbench": {
       "ownedMark": "担当：{{names}}",

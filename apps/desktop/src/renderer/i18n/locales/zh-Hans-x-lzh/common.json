@@ -12520,7 +12520,9 @@
         "violet": "紫",
         "pink": "粉",
         "graphite": "墨灰"
-      }
+      },
+      "animationTitle": "播动态像",
+      "animationHint": "预设从系统动效；手启之，虽闭系统动画亦播态像。"
     },
     "workbench": {
       "ownedMark": "所属同伴：{{names}}",

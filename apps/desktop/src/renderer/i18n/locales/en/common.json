@@ -12567,7 +12567,9 @@
         "violet": "Violet",
         "pink": "Pink",
         "graphite": "Graphite"
-      }
+      },
+      "animationTitle": "Play animated avatars",
+      "animationHint": "Follows your system motion setting by default. Turn on to animate buddy avatars even when system animations are off."
     },
     "workbench": {
       "ownedMark": "Belongs to {{names}}",

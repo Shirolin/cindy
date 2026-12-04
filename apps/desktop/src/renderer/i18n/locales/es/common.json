@@ -12660,7 +12660,9 @@
         "violet": "Violeta",
         "pink": "Rosa",
         "graphite": "Grafito"
-      }
+      },
+      "animationTitle": "Reproducir avatares animados",
+      "animationHint": "Sigue la configuración de movimiento del sistema por defecto. Actívalo para animar los avatares incluso con las animaciones del sistema desactivadas."
     },
     "workbench": {
       "ownedMark": "Pertenece a {{names}}",

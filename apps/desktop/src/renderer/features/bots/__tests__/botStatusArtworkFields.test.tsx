@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { BotProfile } from '../botStore';
 import { BotStatusArtworkFields } from '../BotStatusArtworkFields';
+import { resetStatusAvatarAnimationForTests } from '@/hooks/useStatusAvatarAnimation';
 import { setStatusAvatarBreathing } from '@/hooks/useStatusAvatarBreathing';
 import { setStatusAvatarEnabled } from '@/hooks/useStatusAvatarEnabled';
 
@@ -13,6 +14,7 @@ vi.mock('react-i18next', () => ({
 
 afterEach(() => {
   cleanup();
+  resetStatusAvatarAnimationForTests();
   setStatusAvatarBreathing(true);
   setStatusAvatarEnabled(true);
 });
@@ -133,5 +135,19 @@ describe('Bot status artwork settings', () => {
     expect(screen.getByRole('radio', { name: 'bots.statusArtwork.hue.teal' }).getAttribute('aria-checked')).toBe('true');
     const previewRoot = container.querySelector('[data-bot-status-artwork="idle"]')?.closest('span.rounded-full');
     expect((previewRoot as HTMLElement | null)?.style.backgroundColor).toBe('var(--bot-avatar-teal-bg)');
+  });
+
+  it('remembers the animated avatar override toggle across mounts', async () => {
+    render(<BotStatusArtworkFields bot={bot} onSet={vi.fn(async () => {})} />);
+    const toggle = screen.getByRole('switch', { name: 'bots.statusArtwork.animationTitle' });
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(toggle);
+    await waitFor(() => expect(localStorage.getItem('bots.statusAvatarAnimation')).toBe('false'));
+
+    cleanup();
+    render(<BotStatusArtworkFields bot={bot} onSet={vi.fn(async () => {})} />);
+    expect(
+      screen.getByRole('switch', { name: 'bots.statusArtwork.animationTitle' }).getAttribute('aria-checked'),
+    ).toBe('false');
   });
 });
