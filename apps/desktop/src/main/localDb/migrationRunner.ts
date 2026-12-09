@@ -203,42 +203,154 @@ function readMigrationRuntimeManifest(dbFilePath: string): MigrationRuntimeManif
   }
 }
 
+const LEGACY_FORK_QUICK_SPOT_SQL_HASH =
+  'b4e0497804e46e0a0b0b8c31975b062152d551bac49c3c2e80932567b4085dcd';
+const LEGACY_FORK_QUICK_SPOT_SCRIPT_HASH =
+  '3a536b3cc1c54bbca667b428d08aef14e1ee5ed6a6470a5491c46be3a557fc8b';
+
+interface LegacyForkQuickSpotSlot {
+  readonly seq: number;
+  readonly legacyFile: string;
+  readonly upstreamFile: string;
+  readonly applyUpstreamSql: (db: Database.Database, sql: string) => void;
+}
+
+const LEGACY_FORK_QUICK_SPOT_SLOTS: readonly LegacyForkQuickSpotSlot[] = [
+  {
+    seq: 170,
+    legacyFile: '0170_quick_spot.sql',
+    upstreamFile: '0170_subagent_transcript_entries.sql',
+    applyUpstreamSql: (db, sql) => {
+      db.exec(sql);
+    },
+  },
+  {
+    seq: 171,
+    legacyFile: '0171_quick_spot.sql',
+    upstreamFile: '0171_session_title_source.sql',
+    applyUpstreamSql: (db, sql) => {
+      const columns = db.prepare("PRAGMA table_info('sessions')").all() as { name: string }[];
+      if (columns.length > 0 && !columns.some(({ name }) => name === 'title_source')) {
+        db.exec(sql);
+      }
+    },
+  },
+];
+
+function isLegacyForkQuickSpotIdentity(
+  identity: MigrationRuntimeIdentity,
+  slot: LegacyForkQuickSpotSlot,
+): boolean {
+  return (
+    identity.seq === slot.seq &&
+    identity.fileName === slot.legacyFile &&
+    identity.sqlHash === LEGACY_FORK_QUICK_SPOT_SQL_HASH &&
+    identity.scriptHash === LEGACY_FORK_QUICK_SPOT_SCRIPT_HASH
+  );
+}
+
+function verifyExistingRuntimeManifest(
+  existing: MigrationRuntimeManifest,
+  expected: MigrationRuntimeManifest,
+  databaseVersion: number,
+  skipSeq?: number,
+): void {
+  const expectedBySeq = new Map(expected.migrations.map((identity) => [identity.seq, identity]));
+  const existingBySeq = new Map(existing.migrations.map((identity) => [identity.seq, identity]));
+  for (const identity of existing.migrations) {
+    if (identity.seq > databaseVersion || identity.seq === skipSeq) continue;
+    const current = expectedBySeq.get(identity.seq);
+    if (!current) {
+      throw new MigrationRuntimeManifestError(
+        'applied-migration-missing-from-application',
+        identity.seq,
+        identity.fileName,
+      );
+    }
+    if (!runtimeIdentityMatches(identity, current)) {
+      throw new Error(
+        `applied migration runtime identity changed at seq ${identity.seq} (${identity.fileName})`,
+      );
+    }
+  }
+  for (const identity of expected.migrations) {
+    if (identity.seq > databaseVersion || identity.seq === skipSeq) continue;
+    const applied = existingBySeq.get(identity.seq);
+    if (!applied || !runtimeIdentityMatches(applied, identity)) {
+      throw new Error(`applied migration runtime identity missing at seq ${identity.seq}`);
+    }
+  }
+}
+
+function adoptLegacyForkQuickSpotLineage(
+  db: Database.Database,
+  drizzleDir: string,
+  databaseVersion: number,
+  expected: MigrationRuntimeManifest,
+  existing: MigrationRuntimeManifest | null,
+): boolean {
+  const slot = LEGACY_FORK_QUICK_SPOT_SLOTS.find((entry) => entry.seq === databaseVersion);
+  if (!slot) return false;
+  const upstream = expected.migrations.find((identity) => identity.seq === slot.seq);
+  if (!upstream || upstream.fileName !== slot.upstreamFile) return false;
+
+  if (existing) {
+    const existingAtSeq = existing.migrations.find((identity) => identity.seq === slot.seq);
+    if (!existingAtSeq || !isLegacyForkQuickSpotIdentity(existingAtSeq, slot)) {
+      return false;
+    }
+  }
+
+  let applied: { file_name: string; content_hash: string } | undefined;
+  try {
+    applied = db
+      .prepare('SELECT file_name, content_hash FROM migration_history WHERE seq = ?')
+      .get(slot.seq) as { file_name: string; content_hash: string } | undefined;
+  } catch {
+    return false;
+  }
+  const matchesLegacyHistory =
+    applied?.file_name === slot.legacyFile &&
+    applied.content_hash === LEGACY_FORK_QUICK_SPOT_SQL_HASH;
+  const matchesRecoveredHistory =
+    existing !== null &&
+    applied?.file_name === upstream.fileName &&
+    applied.content_hash === upstream.sqlHash;
+  if (!matchesLegacyHistory && !matchesRecoveredHistory) return false;
+
+  if (existing) {
+    verifyExistingRuntimeManifest(existing, expected, databaseVersion, slot.seq);
+  }
+
+  const upstreamSql = fs.readFileSync(path.join(drizzleDir, upstream.fileName), 'utf8');
+  db.transaction(() => {
+    slot.applyUpstreamSql(db, upstreamSql);
+    if (matchesLegacyHistory) {
+      db.prepare('UPDATE migration_history SET file_name = ?, content_hash = ? WHERE seq = ?').run(
+        upstream.fileName,
+        upstream.sqlHash,
+        slot.seq,
+      );
+    }
+  })();
+  return true;
+}
 export function prepareMigrationRuntimeManifest(
   dbFilePath: string,
   drizzleDir: string,
   databaseVersion: number,
-): { bootstrappedLegacyBaseline: boolean } {
+  db?: Database.Database,
+): { bootstrappedLegacyBaseline: boolean; adoptedLegacyQuickSpot: boolean } {
   if (!Number.isSafeInteger(databaseVersion) || databaseVersion < -1) {
     throw new Error(`invalid database schema_version for runtime manifest: ${databaseVersion}`);
   }
   const expected = createMigrationRuntimeManifest(drizzleDir);
   const existing = readMigrationRuntimeManifest(dbFilePath);
-  if (existing) {
-    const expectedBySeq = new Map(expected.migrations.map((identity) => [identity.seq, identity]));
-    const existingBySeq = new Map(existing.migrations.map((identity) => [identity.seq, identity]));
-    for (const identity of existing.migrations) {
-      if (identity.seq > databaseVersion) continue;
-      const current = expectedBySeq.get(identity.seq);
-      if (!current) {
-        throw new MigrationRuntimeManifestError(
-          'applied-migration-missing-from-application',
-          identity.seq,
-          identity.fileName,
-        );
-      }
-      if (!runtimeIdentityMatches(identity, current)) {
-        throw new Error(
-          `applied migration runtime identity changed at seq ${identity.seq} (${identity.fileName})`,
-        );
-      }
-    }
-    for (const identity of expected.migrations) {
-      if (identity.seq > databaseVersion) continue;
-      const applied = existingBySeq.get(identity.seq);
-      if (!applied || !runtimeIdentityMatches(applied, identity)) {
-        throw new Error(`applied migration runtime identity missing at seq ${identity.seq}`);
-      }
-    }
+  const adoptedLegacyQuickSpot = db
+    ? adoptLegacyForkQuickSpotLineage(db, drizzleDir, databaseVersion, expected, existing)
+    : false;
+  if (existing && !adoptedLegacyQuickSpot) {
+    verifyExistingRuntimeManifest(existing, expected, databaseVersion);
   }
 
   const next: MigrationRuntimeManifest = {
@@ -249,7 +361,7 @@ export function prepareMigrationRuntimeManifest(
   if (!existing || JSON.stringify(existing) !== JSON.stringify(next)) {
     writeMigrationRuntimeManifestFile(dbFilePath, next);
   }
-  return { bootstrappedLegacyBaseline: existing === null };
+  return { bootstrappedLegacyBaseline: existing === null, adoptedLegacyQuickSpot };
 }
 
 export function listMigrations(drizzleDir: string): MigrationFile[] {

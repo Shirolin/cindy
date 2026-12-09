@@ -1,3 +1,5 @@
+import { STANDALONE_DESKTOP, STANDALONE_DESKTOP_NAME } from './standaloneDesktop.js';
+export { STANDALONE_DESKTOP, STANDALONE_DESKTOP_NAME } from './standaloneDesktop.js';
 import { BRAND_NAME } from './branding.js';
 
 export type CindyRegion = 'cn' | 'global' | 'dev';
@@ -33,7 +35,7 @@ export interface BrandIdentity {
   readonly legacyDbFilePrefixes: readonly string[];
 }
 
-export const BRAND_IDENTITY: BrandIdentity = Object.freeze({
+const OFFICIAL_BRAND_IDENTITY: BrandIdentity = Object.freeze({
   displayName: BRAND_NAME,
   executableName: 'Cindy',
   executableNameByRegion: Object.freeze({
@@ -71,6 +73,27 @@ export const BRAND_IDENTITY: BrandIdentity = Object.freeze({
   legacyDbFilePrefixes: Object.freeze(['xdt-maker']),
 });
 
+export const BRAND_IDENTITY: BrandIdentity = !STANDALONE_DESKTOP
+  ? OFFICIAL_BRAND_IDENTITY
+  : Object.freeze({
+      ...OFFICIAL_BRAND_IDENTITY,
+      executableName: STANDALONE_DESKTOP_NAME,
+      executableNameByRegion: Object.freeze({
+        ...OFFICIAL_BRAND_IDENTITY.executableNameByRegion,
+        global: STANDALONE_DESKTOP_NAME,
+      }),
+      appIdByRegion: Object.freeze({
+        ...OFFICIAL_BRAND_IDENTITY.appIdByRegion,
+        global: 'io.github.shirolin.cindyavatar',
+      }),
+      primaryScheme: 'cindy-avatar',
+      legacySchemes: Object.freeze([]),
+      userDataDirName: STANDALONE_DESKTOP_NAME,
+      userDataDirNameByRegion: Object.freeze({
+        ...OFFICIAL_BRAND_IDENTITY.userDataDirNameByRegion,
+        global: STANDALONE_DESKTOP_NAME,
+      }),
+    });
 export function brandAppId(
   region: CindyRegion = DEFAULT_CINDY_REGION,
   identity: BrandIdentity = BRAND_IDENTITY,

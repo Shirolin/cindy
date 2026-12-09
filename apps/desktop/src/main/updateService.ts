@@ -30,6 +30,7 @@ import { ProgressNormalizer } from './updateProgressNormalizer';
 import { createDownloadProgressReporter } from './downloader/progressReporter';
 import type { DownloadProgress } from '../shared/downloadProgress';
 import { compareAppUpdateVersions } from './updateVersionPolicy';
+import { STANDALONE_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { CURRENT_APP_ID } from '../shared/brandRegion';
 import { syncWindowsVersionAfterUpdate, windowsInstallKey } from './windowsInstallationVersion';
 import { writeStartupBinaryUpdateMarker } from './agent-binaries/startup-update';
@@ -985,7 +986,7 @@ export async function checkForUpdate(
 }
 
 export function isVersionlessAppVersion(version: string): boolean {
-  return version === '0.0.0' || version.startsWith('0.0.0-');
+  return STANDALONE_DESKTOP || version === '0.0.0' || version.startsWith('0.0.0-');
 }
 
 async function doCheckForUpdate(manifestOverride?: Manifest | null): Promise<CheckForUpdateResult> {
@@ -2019,6 +2020,28 @@ export function writeAutoUpdatePolicyForPeer(patch: {
 }
 
 export function initUpdateService({ hostClientMode = false } = {}): void {
+  if (STANDALONE_DESKTOP) {
+    log.info('Standalone build: app updates are installed manually');
+    ipcMain.handle('update-get-status', () => getUpdateStatus());
+    ipcMain.handle('update-check-now', () => ({ result: 'idle' }));
+    ipcMain.handle('update-auto-settings-get', () => autoUpdateSettingsWire());
+    ipcMain.handle('update-auto-settings-set', () => autoUpdateSettingsWire());
+    ipcMain.handle('update-auto-settings-reset', () => autoUpdateSettingsWire());
+    ipcMain.handle('update-channel-settings-get', (event) => {
+      assertTrustedAppRendererEvent(event);
+      return channelSettingsWire();
+    });
+    ipcMain.handle('update-channel-settings-set', (event) => {
+      assertTrustedAppRendererEvent(event);
+      return channelSettingsWire();
+    });
+    ipcMain.handle('update-channel-settings-reset', (event) => {
+      assertTrustedAppRendererEvent(event);
+      return channelSettingsWire();
+    });
+    ipcMain.handle('update-channel-probe-beta', () => ({ available: false }));
+    return;
+  }
   if (process.platform === 'win32' && app.isPackaged && !isDev() && !isCindyPersonalRuntime()) {
     void syncWindowsVersionAfterUpdate({
       platform: process.platform,
@@ -2406,7 +2429,7 @@ export function initUpdateService({ hostClientMode = false } = {}): void {
 export async function enableUncustomizedBetaChannel(
   shouldWrite: () => boolean = () => true,
 ): Promise<boolean> {
-  if (!supportsBetaUpdateChannel(process.platform, process.arch)) return false;
+  if (STANDALONE_DESKTOP || !supportsBetaUpdateChannel(process.platform, process.arch)) return false;
   const wasBeta = readUpdateChannelSettings().enableBeta;
   if (!wasBeta) {
     holdStagedPatchForPendingChannelChange();

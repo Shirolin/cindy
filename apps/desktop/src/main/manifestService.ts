@@ -1,4 +1,5 @@
 import { app, net } from 'electron';
+import { STANDALONE_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import * as canaryFlagStore from './canaryFlagStore';
 
 import { resolveUpdateChannel, type UpdateChannel } from '@cindy/maker-shared/update-channel';
@@ -113,6 +114,7 @@ export async function fetchAppUpdateManifest(
   timeoutMs?: number,
   signal?: AbortSignal,
 ): Promise<Manifest | null> {
+  if (STANDALONE_DESKTOP) return null;
   const channel = currentUpdateChannel();
   const epochAtStart = manifestEpoch;
   const manifest = await fetchManifest(timeoutMs, signal);
@@ -280,6 +282,7 @@ function isUsableBetaManifest(manifest: Manifest): boolean {
 }
 
 export function probeBetaManifest(timeoutMs = 8_000): Promise<boolean> {
+  if (STANDALONE_DESKTOP) return Promise.resolve(false);
   if (!supportsBetaUpdateChannel(process.platform, process.arch)) return Promise.resolve(false);
   if (isDev()) return Promise.resolve(true);
   const url = `${getBaseUrl()}/manifest-${getPlatformKey()}-beta.json?t=${Date.now()}`;

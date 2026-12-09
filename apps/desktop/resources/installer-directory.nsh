@@ -203,6 +203,15 @@ Var cindyDirectoryMessage
     FunctionEnd
 
     Function CindyEnsureDirectoryWritable
+      !if "${PRODUCT_FILENAME}" == "CindyAvatar"
+        ${If} ${FileExists} "$INSTDIR\Cindy.exe"
+        ${OrIf} ${FileExists} "$INSTDIR\CindyDev.exe"
+        ${OrIf} ${FileExists} "$INSTDIR\xdt-maker.exe"
+          MessageBox MB_OK|MB_ICONSTOP "Select a separate directory for CindyAvatar." /SD IDOK
+          SetErrors
+          Return
+        ${EndIf}
+      !endif
       ClearErrors
       Call CindyProbeDirectory
       ${If} $cindyDirectoryError == 0

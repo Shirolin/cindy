@@ -96,7 +96,7 @@ export async function openOwnerDatabase(
       sharedPassive: false,
       checkCompatibility: () => checkMigrationCompatibility(db!, drizzleDir, dbPath),
       prepareRuntimeManifest: () => {
-        prepareMigrationRuntimeManifest(dbPath, drizzleDir, readSchemaVersion(db!));
+        prepareMigrationRuntimeManifest(dbPath, drizzleDir, readSchemaVersion(db!), db!);
       },
       runMigrations: () => runMigrations(db!, dbPath),
       handleSchemaDrift: async () => undefined,

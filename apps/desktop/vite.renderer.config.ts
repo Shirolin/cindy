@@ -297,6 +297,9 @@ export default defineConfig(({ command }) => {
 const rendererConfig = {
   root: path.resolve(__dirname, 'src/renderer'),
   envDir: __dirname,
+  define: {
+    __CINDY_STANDALONE_DESKTOP__: JSON.stringify(process.env.CINDY_STANDALONE_DESKTOP === '1'),
+  },
   plugins: [react(), pdfjsAssetsPlugin(), zodLocaleSideEffectsPlugin()],
   resolve: {
     alias: {

@@ -335,11 +335,21 @@ export async function ensureReady(userId: string): Promise<EnsureReadyResult> {
           filePath,
           getDrizzleDir(),
           readSchemaVersion(db),
+          db,
         );
         if (prepared.bootstrappedLegacyBaseline) {
           log.warn(
             JSON.stringify({
               event: 'localDb.migrationRuntimeManifest.legacyBaselineBootstrapped',
+              userId,
+              dbPath: filePath,
+            }),
+          );
+        }
+        if (prepared.adoptedLegacyQuickSpot) {
+          log.warn(
+            JSON.stringify({
+              event: 'localDb.migrationRuntimeManifest.adoptedLegacyQuickSpot',
               userId,
               dbPath: filePath,
             }),

@@ -10,7 +10,8 @@ import path from 'node:path';
 import os from 'node:os';
 import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 import { exit, stderr } from 'node:process';
-import { BRAND_IDENTITY } from '@cindy/maker-shared/brand-identity';
+import { createHash } from 'node:crypto';
+import { BRAND_IDENTITY, STANDALONE_DESKTOP, STANDALONE_DESKTOP_NAME } from '@cindy/maker-shared/brand-identity';
 import { refreshBrowserRuntimeConfigDir } from '@cindy/browser-control-runtime/config-dir';
 import { CURRENT_CINDY_REGION } from '../shared/brandRegion.js';
 import { resolveRegionUserDataDirName } from './regionUserData.js';
@@ -23,7 +24,7 @@ import { ensureSystemBinPathForMachineId } from './deviceId.js';
 import { initializeInstanceConfig } from './instance-runtime/config.js';
 import { isUnusedProfileDir, seedNewProfileDeviceLinkSettings } from './device-link/newProfileDefaults.js';
 
-const instanceConfig = initializeInstanceConfig();
+const instanceConfig = STANDALONE_DESKTOP ? null : initializeInstanceConfig();
 if (instanceConfig) {
   app.commandLine.appendSwitch('disable-dev-shm-usage');
   app.setPath('userData', instanceConfig.userDataDir);
@@ -62,11 +63,15 @@ const regionUserDataDirName = resolveRegionUserDataDirName({
 if (regionUserDataDirName && !instanceConfig) {
   app.setPath('userData', path.join(app.getPath('appData'), regionUserDataDirName));
 }
+if (STANDALONE_DESKTOP) {
+  app.setName(STANDALONE_DESKTOP_NAME);
+  app.setPath('sessionData', app.getPath('userData'));
+}
 const unusedProfileDirAtLaunch = !instanceConfig && isUnusedProfileDir(app.getPath('userData'), [
   ...Object.values(BRAND_IDENTITY.userDataDirNameByRegion),
   ...BRAND_IDENTITY.legacyUserDataDirNames,
 ]) ? app.getPath('userData') : null;
-prepareCindyVersionStartup();
+if (!STANDALONE_DESKTOP) prepareCindyVersionStartup();
 
 setDefaultAutoSelectFamilyAttemptTimeout(2500);
 
@@ -104,6 +109,15 @@ if (stripped.length > 0) {
 const strippedProxyBridge = stripInheritedCliProxyBridgeEnv();
 if (strippedProxyBridge.length > 0) {
   stderr.write(`[cindy] stripped inherited cli-proxy-bridge env: ${strippedProxyBridge.join(', ')}\n`);
+}
+
+if (STANDALONE_DESKTOP) {
+  process.env.XDT_DEVICE_ID_OVERRIDE = createHash('sha256')
+    .update(STANDALONE_DESKTOP_NAME + ':' + machineIdSync())
+    .digest('hex');
+  process.env.CODEX_HOME = path.join(app.getPath('userData'), 'codex-cli');
+  process.env.CLAUDE_CONFIG_DIR = path.join(app.getPath('userData'), 'claude-cli');
+  process.env.CLAUDE_SECURESTORAGE_CONFIG_DIR = process.env.CLAUDE_CONFIG_DIR;
 }
 
 installInvokeCapture();
@@ -296,7 +310,7 @@ configureWindowsAtomicRename({
   cacheDir: path.join(app.getPath('userData'), 'windows-atomic-rename'),
 });
 
-if (!process.env.XDT_BROWSER_RUNTIME_DIR) {
+if (STANDALONE_DESKTOP || !process.env.XDT_BROWSER_RUNTIME_DIR) {
   process.env.XDT_BROWSER_RUNTIME_DIR = path.join(app.getPath('userData'), 'browser-runtime');
 }
 refreshBrowserRuntimeConfigDir();

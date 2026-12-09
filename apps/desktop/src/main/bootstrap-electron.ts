@@ -405,7 +405,7 @@ import {
   stageLocalFileToCache,
 } from './file-browser/remote-file-cache';
 import { sweepLegacyDialogueWorkingDirs } from './localDb/dialogueWorkdirSelfHeal';
-import { BRAND_IDENTITY, legacyDialogueUserDataDirNames } from '@cindy/maker-shared/brand-identity';
+import { BRAND_IDENTITY, STANDALONE_DESKTOP, brandExecutableName, legacyDialogueUserDataDirNames } from '@cindy/maker-shared/brand-identity';
 import * as videoCacheStore from './videoCacheStore';
 import { imageSchemePrivilege, registerImageProtocolHandler } from './imageProtocol';
 import { videoSchemePrivilege, registerVideoProtocolHandler } from './videoProtocol';
@@ -4752,7 +4752,7 @@ function applyPageZoomLevel(mainWindow: BrowserWindow, nextFactor: number): numb
 }
 
 watchCindyVersionStartupResult();
-if (!isCindyPersonalRuntime()) registerDeepLinkProtocol();
+if (!STANDALONE_DESKTOP && !isCindyPersonalRuntime()) registerDeepLinkProtocol();
 app.on('open-url', (event, url) => {
   event.preventDefault();
   handleIncomingDeepLink(url, 'open-url');
@@ -4890,7 +4890,7 @@ if (!singleInstanceRejected && process.platform !== 'darwin') {
   }
 }
 
-if (app.isPackaged) {
+if (app.isPackaged && !STANDALONE_DESKTOP) {
   void registerFolderContextMenu();
   registerCindyFileAssociation();
   void healWindowsShortcuts();
@@ -7596,7 +7596,7 @@ const registerIpcHandlers = () => {
     platform: process.platform as 'darwin' | 'win32' | 'linux',
     markRendererAlive: () => rendererBootGuard?.markAlive(),
     registerLocalServices: registerMakerIpcsAfterSplash,
-    hasCachedManifest: () => getCachedManifest() !== null,
+    hasCachedManifest: () => STANDALONE_DESKTOP || getCachedManifest() !== null,
     fetchManifest,
     prepare: binaryPrepare,
     isClaudeAuthRevoked: () => isNativeProviderAuthRevoked('anthropic'),
@@ -7614,7 +7614,9 @@ const registerIpcHandlers = () => {
       onRegistered: () => console.info('[bootstrap-electron] Pi runtime recovered and agent registered'),
       logWarn: (message, error) => console.warn(`[bootstrap-electron] ${message}`, error ?? ''),
     }),
-    startBackgroundUpdates: startBinaryBackgroundUpdates,
+    startBackgroundUpdates: () => {
+      if (!STANDALONE_DESKTOP) startBinaryBackgroundUpdates();
+    },
     onStartupReady: () => {
       instanceBinariesReady = true;
       if (!hostClientMode) noteModelAccessAgentBinariesReady();
@@ -10226,7 +10228,7 @@ app.on('ready', async () => {
             ? () =>
                 acquireWindowsPackagedInstanceBarrier({
                   userDataDir: app.getPath('userData'),
-                  programName: BRAND_IDENTITY.executableName,
+                  programName: brandExecutableName(CURRENT_CINDY_REGION),
                 })
             : undefined,
         ),

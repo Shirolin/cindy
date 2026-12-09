@@ -1125,7 +1125,7 @@ export function signAndPackMacApp({
   return [fileEntry('installer', dmgPath), fileEntry('hotfix', hotfixZipPath)];
 }
 
-export function runSmokeTest(platform, arch, region = 'global') {
+export function runSmokeTest(platform, arch, region = 'global', appName = packagedAppName(region)) {
   console.log('==> Running packaged smoke test...');
   const result = spawnSync(
     'node',
@@ -1133,7 +1133,7 @@ export function runSmokeTest(platform, arch, region = 'global') {
       'scripts/smoke-packaged.mjs',
       `--platform=${platform}`,
       `--arch=${arch}`,
-      `--app-name=${packagedAppName(region)}`,
+      `--app-name=${appName}`,
     ],
     { stdio: 'inherit', cwd: DESKTOP_ROOT, shell: false },
   );
