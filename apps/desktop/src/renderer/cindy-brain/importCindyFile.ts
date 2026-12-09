@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next';
 import { toast } from '@/lib/toast';
+import { refreshAvatarPacks } from '@/features/bots/avatarPackStore';
 import { refreshLocalThemes } from '@/themes/local-themes';
 import { installGhostFromFile } from './installFlow';
 
@@ -22,6 +23,13 @@ export async function importCindyFile(filePath: string, deps: CindyFileImportDep
       toast.success(deps.t('cindyFiles.themeInstalled'));
     } catch { toast.error(deps.t('cindyFiles.refreshFailed')); }
     deps.openThemes?.();
+  } else if (result.type === 'avatar-pack') {
+    try {
+      await refreshAvatarPacks();
+      toast.success(deps.t('cindyFiles.avatarPackInstalled', { name: result.name }), { duration: 5000 });
+    } catch {
+      toast.error(deps.t('cindyFiles.avatarPackRefreshFailed'));
+    }
   } else {
     toast.error(deps.t(`cindyFiles.${result.type}`));
   }

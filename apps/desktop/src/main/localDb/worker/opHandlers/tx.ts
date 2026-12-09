@@ -419,6 +419,24 @@ function botsUpdateProfile(db: Database.Database, args: unknown): { currentVersi
   if (avatarRef && p.avatar === undefined) {
     throw new Error('botAvatarRef requires an avatar address');
   }
+  const statusArtworkRefs = p.botStatusArtworkRefs === undefined ? null
+    : Array.isArray(p.botStatusArtworkRefs)
+      ? p.botStatusArtworkRefs.map((raw) => {
+          const ref = asRecord(raw, 'botStatusArtworkRefs[]');
+          const hash = expectString(ref.hash, 'botStatusArtworkRefs.hash');
+          if (!/^[0-9a-f]{64}$/.test(hash)) throw new Error('botStatusArtworkRefs.hash is invalid');
+          return {
+            id: expectString(ref.id, 'botStatusArtworkRefs.id'),
+            hash,
+            createdAt: expectNumber(ref.createdAt, 'botStatusArtworkRefs.createdAt'),
+          };
+        })
+      : (() => {
+          throw new Error('botStatusArtworkRefs must be an array');
+        })();
+  if (statusArtworkRefs && p.statusArtwork === undefined) {
+    throw new Error('botStatusArtworkRefs requires a statusArtwork address');
+  }
   if (p.clearScheduledModelBaseline !== undefined && typeof p.clearScheduledModelBaseline !== 'boolean') {
     throw new Error('clearScheduledModelBaseline must be a boolean');
   }
@@ -432,6 +450,25 @@ function botsUpdateProfile(db: Database.Database, args: unknown): { currentVersi
     if (p.expectedAvatar !== undefined && current.avatar !== expectString(p.expectedAvatar, 'expectedAvatar')) {
       throw Object.assign(new Error('Buddy avatar changed during update'), { code: 'PRECONDITION_FAILED' });
     }
+    if (p.statusArtwork !== undefined) {
+      const statusRow = db.prepare('SELECT status, status_artwork AS statusArtwork FROM bot_profiles WHERE id = ?')
+        .get(id) as { status: string; statusArtwork: string | null } | undefined;
+      if (statusRow?.status === 'archived' || statusRow?.status === 'deleting') {
+        throw Object.assign(new Error('已停止的 Bot 不能修改头像'), { code: 'PRECONDITION_FAILED' });
+      }
+      if (
+        p.expectedStatusArtwork !== undefined &&
+        (statusRow?.statusArtwork ?? '') !== expectString(p.expectedStatusArtwork, 'expectedStatusArtwork')
+      ) {
+        throw Object.assign(new Error('Buddy status artwork changed during update'), { code: 'PRECONDITION_FAILED' });
+      }
+    } else if (p.expectedStatusArtwork !== undefined) {
+      const artworkRow = db.prepare('SELECT status_artwork AS statusArtwork FROM bot_profiles WHERE id = ?')
+        .get(id) as { statusArtwork: string | null } | undefined;
+      if ((artworkRow?.statusArtwork ?? '') !== expectString(p.expectedStatusArtwork, 'expectedStatusArtwork')) {
+        throw Object.assign(new Error('Buddy status artwork changed during update'), { code: 'PRECONDITION_FAILED' });
+      }
+    }
     if (!allowDuplicateName && p.displayName !== undefined && normalizeBotName(expectString(p.displayName, 'displayName')) !== normalizeBotName(current.displayName)) {
       const name = normalizeBotName(expectString(p.displayName, 'displayName'));
       const others = db.prepare("SELECT display_name AS name FROM bot_profiles WHERE id != ? AND status != 'archived'").all(id) as Array<{ name: string }>;
@@ -444,7 +481,7 @@ function botsUpdateProfile(db: Database.Database, args: unknown): { currentVersi
     const values: unknown[] = p.preserveUpdatedAt === true ? [] : [now];
     for (const [key, column] of [
       ['displayName', 'display_name'], ['description', 'description'], ['avatar', 'avatar'],
-      ['avatarColor', 'avatar_color'], ['status', 'status'],
+      ['avatarColor', 'avatar_color'], ['status', 'status'], ['statusArtwork', 'status_artwork'],
     ] as const) {
       if (p[key] !== undefined) {
         fields.push(`${column} = ?`);
@@ -512,6 +549,13 @@ function botsUpdateProfile(db: Database.Database, args: unknown): { currentVersi
         .run(id, refId);
     } else if (clearAvatarRefs) {
       db.prepare("DELETE FROM media_refs WHERE ref_kind = 'bot-avatar' AND ref_id = ?").run(id);
+    }
+    if (statusArtworkRefs) {
+      db.prepare("DELETE FROM media_refs WHERE ref_kind = 'bot-status-artwork' AND ref_id = ?").run(id);
+      const insertRef = db.prepare(`INSERT INTO media_refs
+        (id, hash, ref_kind, ref_id, origin_kind, created_at)
+        VALUES (?, ?, 'bot-status-artwork', ?, 'user', ?)`);
+      for (const ref of statusArtworkRefs) insertRef.run(ref.id, ref.hash, id, ref.createdAt);
     }
     if (p.displayName !== undefined && expectString(p.displayName, 'displayName') !== current.displayName) {
       db.prepare(`UPDATE sessions SET title = ?, updated_at = ? WHERE id IN
@@ -1365,7 +1409,7 @@ function botsDeleteProfile(
       "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'media_refs'",
     ).get());
     if (hasMediaRefs) {
-      db.prepare("DELETE FROM media_refs WHERE ref_kind = 'bot-avatar' AND ref_id = ?")
+      db.prepare("DELETE FROM media_refs WHERE ref_kind IN ('bot-avatar', 'bot-status-artwork') AND ref_id = ?")
         .run(botId);
     }
     const deleted = db.prepare("DELETE FROM bot_profiles WHERE id = ? AND status = 'archived'")

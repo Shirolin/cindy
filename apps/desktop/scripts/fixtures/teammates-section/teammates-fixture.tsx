@@ -1,5 +1,7 @@
 import { AppFrame, ctx, mountPage } from '../../ui-page/harness';
 import { useState } from 'react';
+import type { InstalledAvatarPack } from '../../../src/shared/avatarPacks';
+import { resetAvatarPackStoreForTests } from '../../../src/renderer/features/bots/avatarPackStore';
 import { TeammatesSection } from '../../../src/renderer/features/bots/TeammatesSection';
 import { sortPinnedSidebarEntries } from '../../../src/renderer/features/cc-agent/lib/pinnedSidebarOrder';
 import { loadPinnedSortBy, persistPinnedSortBy, type PinnedSortBy } from '../../../src/renderer/features/cc-agent/hooks/helpers/sidebarFilterCore';
@@ -14,6 +16,9 @@ const pinned = ['版本发布', '周报整理', '方案确认'].map((title, i) =
 } as Session));
 import { addSessionAttention } from '../../../src/renderer/lib/sessionAttentionStore';
 if (ctx.data.showPinned) addSessionAttention('pinned-2', 'awaiting');
+resetAvatarPackStoreForTests(
+  ctx.data.avatarPack ? [ctx.data.avatarPack as InstalledAvatarPack] : [],
+);
 const noop = () => {};
 function Sections() {
   const [sortBy, setSortBy] = useState(loadPinnedSortBy);

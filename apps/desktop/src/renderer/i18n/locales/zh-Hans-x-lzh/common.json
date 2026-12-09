@@ -15476,6 +15476,41 @@
       "metaSource": "所出",
       "metaWorkspace": "治所",
       "metaGoal": "所期"
+    },
+    "statusArtwork": {
+      "title": "同伴状态头像",
+      "description": "可纳入 .cindy 像集，或为同伴六态各择一图。其态一变，侧栏与言谈即自换其像。",
+      "idle": "闲暇",
+      "choose": "择图",
+      "replace": "易图",
+      "clear": "复原图",
+      "failed": "头像未能储存",
+      "breathingTitle": "作时头像呼吸",
+      "breathingHint": "同伴有作，头像微明微暗。关之则静。",
+      "enabledTitle": "启同伴态像",
+      "enabledHint": "随同伴之态易像于侧栏与言谈；闭之则复示常像。",
+      "backgroundColorTitle": "底色",
+      "backgroundColorHint": "施于透明态像及常像之底。",
+      "hue": {
+        "red": "朱",
+        "orange": "橙",
+        "amber": "琥珀",
+        "green": "绿",
+        "teal": "青",
+        "blue": "蓝",
+        "violet": "紫",
+        "pink": "粉",
+        "graphite": "墨灰"
+      },
+      "packTitle": "像集",
+      "packHint": "择已装之 .cindy 像集施于六态；选「无」则复示常像。",
+      "packNone": "无",
+      "importPack": "纳入像集",
+      "deletePack": "删此像集",
+      "deletePackConfirmTitle": "删此像集？",
+      "deletePackConfirmBody": "删后「{{name}}」将于此机尽除，诸同伴皆不复可用；方用此集者将复示常像。",
+      "packImportFailed": "像集未能纳入",
+      "packImported": "像集「{{name}}」已纳入"
     }
   },
   "common": {
@@ -26629,7 +26664,9 @@
     "invalid": "此 Cindy 卷无效或已损坏，请重新取得",
     "failed": "此卷未能纳入，请再试",
     "themeInstalled": "主题已入列，请于外观规制中选用",
-    "refreshFailed": "主题已装入，清单未能更新，请于外观规制中重新整理"
+    "refreshFailed": "主题已装入，清单未能更新，请于外观规制中重新整理",
+    "avatarPackInstalled": "像集「{{name}}」已入列，请于同伴规制中选用",
+    "avatarPackRefreshFailed": "像集已装入，清单未能更新，请重开同伴规制检视"
   },
   "modelGroups": {
     "title": "智能路由",

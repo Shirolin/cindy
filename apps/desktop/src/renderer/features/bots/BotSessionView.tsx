@@ -21,6 +21,11 @@ import { BotDmThreadHost } from './BotDmThreadHost';
 import { useBotPluginFocusedSession } from './useBotPluginFocusedSession';
 import { canonicalBotSession } from './botSessionOwners';
 import { standardSessionRoute } from '@/lib/orcaSessionIdentity';
+import {
+  normalizeBotStatusArtwork,
+  parseBotStatusArtwork,
+  serializeBotStatusArtwork,
+} from '../../../shared/botStatusArtwork';
 
 type BotSessionGate =
   | { kind: 'loading' }
@@ -37,13 +42,20 @@ type BotSessionGate =
   | { kind: 'error'; reason: ReturnType<typeof sessionEntryFailure> };
 
 function readBotChatIdentity(bot: unknown, botId: string): BotChatIdentity {
-  const candidate = (bot ?? {}) as { name?: unknown; avatar?: unknown; avatarColor?: unknown; templateId?: unknown };
+  const candidate = (bot ?? {}) as {
+    name?: unknown;
+    avatar?: unknown;
+    avatarColor?: unknown;
+    templateId?: unknown;
+    statusArtwork?: unknown;
+  };
   return {
     id: botId,
     templateId: typeof candidate.templateId === 'string' ? candidate.templateId : undefined,
     name: typeof candidate.name === 'string' ? candidate.name : '',
     avatar: typeof candidate.avatar === 'string' ? candidate.avatar : null,
     avatarColor: typeof candidate.avatarColor === 'string' ? candidate.avatarColor : null,
+    statusArtwork: normalizeBotStatusArtwork(candidate.statusArtwork),
   };
 }
 
@@ -81,7 +93,8 @@ function sameBotIdentity(a: BotChatBinding, b: BotChatBinding): boolean {
     a.templateId === b.templateId &&
     a.name === b.name &&
     a.avatar === b.avatar &&
-    a.avatarColor === b.avatarColor
+    a.avatarColor === b.avatarColor &&
+    serializeBotStatusArtwork(a.statusArtwork ?? {}) === serializeBotStatusArtwork(b.statusArtwork ?? {})
   );
 }
 
@@ -132,6 +145,13 @@ function BotSessionGateView() {
   const liveName = homeActor?.name || liveProfile?.name;
   const liveAvatar = liveProfile?.avatar;
   const liveAvatarColor = liveProfile?.avatarColor;
+  const liveStatusArtworkKey = liveProfile?.statusArtwork
+    ? serializeBotStatusArtwork(liveProfile.statusArtwork)
+    : undefined;
+  const stableLiveStatusArtwork = useMemo(
+    () => (liveStatusArtworkKey !== undefined ? parseBotStatusArtwork(liveStatusArtworkKey) : undefined),
+    [liveStatusArtworkKey],
+  );
   const liveInvitationStage = liveProfile?.invitation?.stage;
   useCompanionArrivalNotice(gate.kind === 'ready' ? botId : undefined, liveName);
   const gateIdentity = gate.kind === 'ready' ? gate.identity : null;
@@ -143,9 +163,10 @@ function BotSessionGateView() {
             name: liveName,
             avatar: liveAvatar ?? gateIdentity.avatar,
             avatarColor: liveAvatarColor ?? gateIdentity.avatarColor,
+            statusArtwork: stableLiveStatusArtwork ?? gateIdentity.statusArtwork,
           }
         : gateIdentity,
-    [gateIdentity, liveName, liveAvatar, liveAvatarColor],
+    [gateIdentity, liveName, liveAvatar, liveAvatarColor, stableLiveStatusArtwork],
   );
   const canonicalChat = gate.kind === 'ready' && gate.verified && gate.isCanonical && !shadowed;
   const chatIdentity = useMemo(

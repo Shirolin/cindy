@@ -15698,6 +15698,41 @@
       "metaSource": "Origem",
       "metaWorkspace": "Espaço",
       "metaGoal": "Objetivo"
+    },
+    "statusArtwork": {
+      "title": "Avatares de status do amigo",
+      "description": "Importe um pacote de avatares .cindy ou defina uma imagem para cada um dos seis status do seu amigo. O avatar na barra lateral e no chat muda automaticamente quando o status muda.",
+      "idle": "Em repouso",
+      "choose": "Escolher imagem",
+      "replace": "Alterar imagem",
+      "clear": "Restaurar imagem padrão",
+      "failed": "Não foi possível salvar o avatar",
+      "breathingTitle": "Respiração do avatar durante o trabalho",
+      "breathingHint": "O avatar escurece suavemente enquanto seu amigo trabalha. Desative para mantê-lo parado.",
+      "enabledTitle": "Mostrar avatares de status",
+      "enabledHint": "Altera o avatar na barra lateral e no chat conforme o status. Desative para usar o avatar normal.",
+      "backgroundColorTitle": "Cor de fundo",
+      "backgroundColorHint": "Usada atrás dos avatares de status transparentes e do avatar normal.",
+      "hue": {
+        "red": "Vermelho",
+        "orange": "Laranja",
+        "amber": "Âmbar",
+        "green": "Verde",
+        "teal": "Azul-petróleo",
+        "blue": "Azul",
+        "violet": "Violeta",
+        "pink": "Rosa",
+        "graphite": "Grafite"
+      },
+      "packTitle": "Pacote de avatares",
+      "packHint": "Aplique um pacote .cindy instalado aos seis status ou escolha Nenhum para usar o avatar normal.",
+      "packNone": "Nenhum",
+      "importPack": "Importar .cindy",
+      "deletePack": "Excluir pacote de avatares",
+      "deletePackConfirmTitle": "Excluir pacote de avatares?",
+      "deletePackConfirmBody": "Isso remove “{{name}}” deste computador para todos os amigos. Qualquer amigo que o utilize voltará ao avatar normal.",
+      "packImportFailed": "Não foi possível importar o pacote de avatares",
+      "packImported": "Pacote de avatares “{{name}}” importado"
     }
   },
   "common": {
@@ -27100,7 +27135,9 @@
     "invalid": "Este arquivo do Cindy é inválido ou está danificado. Obtenha uma nova cópia.",
     "failed": "Não foi possível importar este arquivo. Tente novamente.",
     "themeInstalled": "Tema adicionado. Selecione-o nas configurações de aparência.",
-    "refreshFailed": "O tema foi instalado, mas não foi possível atualizar a lista. Atualize-a nas configurações de aparência."
+    "refreshFailed": "O tema foi instalado, mas não foi possível atualizar a lista. Atualize-a nas configurações de aparência.",
+    "avatarPackInstalled": "Pacote de avatares “{{name}}” adicionado. Selecione-o nas configurações do amigo.",
+    "avatarPackRefreshFailed": "O pacote de avatares foi instalado, mas não foi possível atualizar a lista. Reabra as configurações do amigo."
   },
   "modelGroups": {
     "title": "Roteamento inteligente",

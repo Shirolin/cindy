@@ -78,6 +78,7 @@ function createDatabase(): Database.Database {
       description TEXT NOT NULL DEFAULT '',
       avatar TEXT NOT NULL DEFAULT '🤖',
       avatar_color TEXT NOT NULL DEFAULT 'violet',
+      status_artwork TEXT NOT NULL DEFAULT '',
       status TEXT NOT NULL DEFAULT 'active',
       hidden_at INTEGER,
       pinned_at INTEGER,

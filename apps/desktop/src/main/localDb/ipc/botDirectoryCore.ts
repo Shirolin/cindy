@@ -6,6 +6,7 @@ import { BOT_FAILURE_REASONS, isBotFailureAttentionWorthy, type BotFailureReason
 import { botInvitationProgress } from '../../../shared/botInvitation.js';
 import { type BotModelRoute, normalizeBotModelChain } from '../../../shared/botModelChain.js';
 import { isManagedBotAvatarUrl } from '../../../shared/botAvatarValue.js';
+import { parseBotStatusArtwork } from '../../../shared/botStatusArtwork.js';
 import { readBotProjectMode } from '../../../shared/botProjectMode.js';
 import { normalizeBotToolCapabilities } from '../../../shared/botCapabilitySelection.js';
 import { inferBotTemplatePresetId } from '../../../shared/botTemplatePreset.js';
@@ -257,6 +258,7 @@ export async function readBotProfileProjection(
     ...(readBotGender(config.gender) ? { gender: readBotGender(config.gender) } : {}),
     avatar: profile.avatar,
     avatarColor: profile.avatarColor,
+    statusArtwork: parseBotStatusArtwork(profile.statusArtwork),
     enabled: profile.status === 'active',
     hiddenAt: profile.hiddenAt,
     pinnedAt: profile.pinnedAt,

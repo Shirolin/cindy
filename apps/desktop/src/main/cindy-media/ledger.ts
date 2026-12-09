@@ -77,6 +77,7 @@ export type MediaRefKind =
   | 'integration-cache'
   | 'profile-avatar'
   | 'bot-avatar'
+  | 'bot-status-artwork'
   | 'bot-group-attachment';
 export type MediaOriginKind = 'ghost' | 'tool' | 'user' | 'integration';
 

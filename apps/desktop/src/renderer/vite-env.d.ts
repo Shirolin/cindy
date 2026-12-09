@@ -1426,6 +1426,13 @@ interface ElectronAPI {
     open: (filePath: string) => Promise<import('../shared/cindyFile').CindyFileOpenResult>;
   };
 
+  avatarPacks: {
+    list: () => Promise<import('../shared/avatarPacks').InstalledAvatarPack[]>;
+    import: (filePath?: string) => Promise<import('../shared/avatarPacks').AvatarPackImportResult>;
+    delete: (packId: string) => Promise<import('../shared/avatarPacks').AvatarPackDeleteResult>;
+    onChanged: (cb: (packs: import('../shared/avatarPacks').InstalledAvatarPack[]) => void) => () => void;
+  };
+
   localThemes: {
     listSync: () => LocalThemesResult;
     list: () => Promise<LocalThemesResult>;
@@ -5920,6 +5927,16 @@ interface ElectronAPI {
         canceled: boolean;
         profile?: unknown;
       }>;
+      setStatusArtwork: (body: {
+        botId: string;
+        status: import('../shared/botStatusArtwork').BotStatusArtworkStatus;
+        avatarImageBase64?: string;
+        clear?: boolean;
+      }) => Promise<{ canceled: boolean; profile?: unknown }>;
+      setStatusArtworkPack: (body: {
+        botId: string;
+        packId: string | null;
+      }) => Promise<{ canceled: boolean; profile?: unknown }>;
       searchHistory: (
         body: import('../shared/botLifecycle').BotHistorySearchRequest,
       ) => Promise<import('../shared/botLifecycle').BotHistorySearchResponse>;

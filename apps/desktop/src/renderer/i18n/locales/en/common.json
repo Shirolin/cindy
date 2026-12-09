@@ -15553,6 +15553,41 @@
       "metaSource": "Source",
       "metaWorkspace": "Workspace",
       "metaGoal": "Goal"
+    },
+    "statusArtwork": {
+      "title": "Buddy status avatars",
+      "description": "Import a .cindy avatar pack or set an image for each of your buddy’s six statuses. The sidebar and chat update the avatar automatically when the status changes.",
+      "idle": "Idle",
+      "choose": "Choose image",
+      "replace": "Replace image",
+      "clear": "Use default",
+      "failed": "Couldn’t save avatar",
+      "breathingTitle": "Breathing avatar while working",
+      "breathingHint": "The avatar dims gently while your buddy is working. Turn off to keep it still.",
+      "enabledTitle": "Show status avatars",
+      "enabledHint": "Switch avatars in the sidebar and chat based on status. Turn off to use the regular avatar.",
+      "backgroundColorTitle": "Background color",
+      "backgroundColorHint": "Used behind transparent status avatars and the regular avatar.",
+      "hue": {
+        "red": "Red",
+        "orange": "Orange",
+        "amber": "Amber",
+        "green": "Green",
+        "teal": "Teal",
+        "blue": "Blue",
+        "violet": "Violet",
+        "pink": "Pink",
+        "graphite": "Graphite"
+      },
+      "packTitle": "Avatar pack",
+      "packHint": "Apply an installed .cindy avatar pack to all six statuses, or choose None to use the regular avatar.",
+      "packNone": "None",
+      "importPack": "Import .cindy",
+      "deletePack": "Delete avatar pack",
+      "deletePackConfirmTitle": "Delete avatar pack?",
+      "deletePackConfirmBody": "This removes “{{name}}” from this computer for all buddies. Any buddy using it will switch back to their regular avatar.",
+      "packImportFailed": "Couldn’t import avatar pack",
+      "packImported": "Avatar pack “{{name}}” imported"
     }
   },
   "common": {
@@ -26782,7 +26817,9 @@
     "invalid": "This Cindy file is invalid or damaged. Get a new copy.",
     "failed": "Could not import this file. Try again.",
     "themeInstalled": "Theme added. Select it in Appearance settings.",
-    "refreshFailed": "Theme installed, but the list could not refresh. Refresh it in Appearance settings."
+    "refreshFailed": "Theme installed, but the list could not refresh. Refresh it in Appearance settings.",
+    "avatarPackInstalled": "Avatar pack “{{name}}” added. Select it in buddy settings.",
+    "avatarPackRefreshFailed": "Avatar pack installed, but the list could not refresh. Reopen buddy settings to see it."
   },
   "modelGroups": {
     "title": "Smart routing",

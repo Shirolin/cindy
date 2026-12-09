@@ -8,7 +8,7 @@ import { scrollRangeIntoView } from '@/lib/scrollRangeIntoView';
 import { historyAfter } from './historyAfter';
 import { readGhostCardSupersededBy, readMailCard } from '@cindy/maker-shared/ghost-card-form';
 import { animateFocusScroll } from './animateFocusScroll';
-import { botProcessItems, botTimeGroupRows, botTurnContinuations, botUnreadBoundaryItemKey, latestSettledAssistantMs, tailReplyClientIds } from '@/features/bots/botConversationPresentation';
+import { botProcessItems, botTimeGroupRows, botTurnContinuations, botUnreadBoundaryItemKey, latestBotAvatarItemKey, latestSettledAssistantMs, tailReplyClientIds } from '@/features/bots/botConversationPresentation';
 import { isVisibleVoiceCallMessage } from '@/features/bots/voice/voiceCallPresentation';
 import { MessageViewport, type MessageViewportApi } from './MessageViewport';
 import { PAGE_TEXT_NAVIGATION_EVENT } from '@/lib/pageTextAccess';
@@ -439,6 +439,7 @@ interface MessageStreamProps {
   onDiagnoseError?: (error: ErrorDiagnosisSource) => void;
   workingDir: string;
   assistantAvatar?: ReactNode;
+  latestAssistantAvatar?: ReactNode;
   simplifiedBotConversation?: boolean;
   botUnreadBoundaryAt?: number | null;
   onBotReadThrough?: (at: number) => void;
@@ -2811,6 +2812,7 @@ export function MessageStream({
   onDiagnoseError,
   workingDir,
   assistantAvatar,
+  latestAssistantAvatar,
   simplifiedBotConversation = false,
   botUnreadBoundaryAt = null,
   onBotReadThrough,
@@ -3220,6 +3222,12 @@ export function MessageStream({
   const botContinuationKeys = useMemo(
     () => simplifiedBotConversation ? botTurnContinuations(allRenderItems) : new Set<string>(),
     [allRenderItems, simplifiedBotConversation],
+  );
+  const latestBotAvatarKey = useMemo(
+    () => (simplifiedBotConversation && latestAssistantAvatar
+      ? latestBotAvatarItemKey(allRenderItems, botContinuationKeys)
+      : null),
+    [allRenderItems, botContinuationKeys, latestAssistantAvatar, simplifiedBotConversation],
   );
   const botMessageTimeGroups = useMemo(() => {
     if (!simplifiedBotConversation) return new Map<string, number>();
@@ -6327,7 +6335,11 @@ export function MessageStream({
                           groupTimestamp={botTimeGroupsByRow.get(item.key)}
                           compact={false}
                           companionAvatar={simplifiedBotConversation
-                            ? botContinuationKeys.has(item.key) ? botReplyColumnSpacer : assistantAvatar
+                            ? botContinuationKeys.has(item.key)
+                              ? botReplyColumnSpacer
+                              : item.key === latestBotAvatarKey
+                                ? (latestAssistantAvatar ?? assistantAvatar)
+                                : assistantAvatar
                             : undefined}
                         />
                       );
@@ -6433,7 +6445,11 @@ export function MessageStream({
                           msg.role === 'error' && msg.clientId === retryErrorClientId ? onRetryError : undefined
                         }
                         localFileRefs={localFileRefs}
-                        assistantAvatar={botContinuationKeys.has(item.key) ? botReplyColumnSpacer : assistantAvatar}
+                        assistantAvatar={botContinuationKeys.has(item.key)
+                          ? botReplyColumnSpacer
+                          : item.key === latestBotAvatarKey
+                            ? (latestAssistantAvatar ?? assistantAvatar)
+                            : assistantAvatar}
                         simplifiedBotConversation={simplifiedBotConversation}
                         starterOptionsLocked={Boolean(lastUserMessageClientId)}
                         sessionSource={sessionSource}

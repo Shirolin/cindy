@@ -1,4 +1,9 @@
 import { isManagedBotAvatarUrl } from '../../../shared/botAvatarValue';
+import {
+  normalizeBotStatusArtwork,
+  type BotStatusArtwork,
+  type BotStatusArtworkStatus,
+} from '../../../shared/botStatusArtwork';
 import { readCachedBotWelcomeContext } from './botWelcomeContext';
 import { getEffectiveLocale } from '@/lib/localePreference';
 import { isModelEnabled, getModelVisibilityVersion } from '@/state/modelVisibilityPrefs';
@@ -163,6 +168,7 @@ export interface BotProfile {
   userContextSource?: string;
   avatar: string;
   avatarColor: string;
+  statusArtwork?: BotStatusArtwork;
   enabled: boolean;
   hiddenAt?: number | null;
   pinnedAt?: number | null;
@@ -569,6 +575,7 @@ export function normalizeDbProfile(value: unknown): BotProfile | null {
     templateId: typeof item.templateId === 'string' ? item.templateId : undefined,
     avatar: typeof item.avatar === 'string' ? item.avatar : '🤖',
     avatarColor: typeof item.avatarColor === 'string' ? item.avatarColor : 'violet',
+    statusArtwork: normalizeBotStatusArtwork(item.statusArtwork),
     enabled: item.enabled !== false,
     hiddenAt:
       typeof item.hiddenAt === 'number' && Number.isFinite(item.hiddenAt) ? item.hiddenAt : null,
@@ -774,6 +781,41 @@ export async function chooseBotAvatar(botId: string, avatarImageBase64?: string)
   if (result.canceled) return null;
   const next = normalizeDbProfile(result.profile);
   if (!next) throw new Error('Bot avatar update returned invalid data');
+  profiles = profiles.map((bot) => (bot.id === botId ? next : bot));
+  emit();
+  return next;
+}
+
+export async function setBotStatusArtwork(
+  botId: string,
+  status: BotStatusArtworkStatus,
+  input: { avatarImageBase64?: string; clear?: boolean },
+): Promise<BotProfile | null> {
+  const api = botsApi();
+  if (!api) throw new Error('Bot storage is not ready');
+  const owner = getDataOwnerGeneration();
+  const result = await api.setStatusArtwork({ botId, status, ...input });
+  assertCurrentOwner(owner);
+  if (result.canceled) return null;
+  const next = normalizeDbProfile(result.profile);
+  if (!next) throw new Error('Bot status artwork update returned invalid data');
+  profiles = profiles.map((bot) => (bot.id === botId ? next : bot));
+  emit();
+  return next;
+}
+
+export async function setBotStatusArtworkPack(
+  botId: string,
+  packId: string | null,
+): Promise<BotProfile | null> {
+  const api = botsApi();
+  if (!api) throw new Error('Bot storage is not ready');
+  const owner = getDataOwnerGeneration();
+  const result = await api.setStatusArtworkPack({ botId, packId });
+  assertCurrentOwner(owner);
+  if (result.canceled) return null;
+  const next = normalizeDbProfile(result.profile);
+  if (!next) throw new Error('Bot status artwork pack update returned invalid data');
   profiles = profiles.map((bot) => (bot.id === botId ? next : bot));
   emit();
   return next;

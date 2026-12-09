@@ -6,6 +6,7 @@ import type { BotModelRoute } from '../../../shared/botModelChain';
 import type { ConversationSearchResponse } from '../../../shared/conversationSearch';
 import type { BotSkillSummary } from '../../../shared/botSkill';
 import type { BotProfile, BotProfileUpdatePatch } from './botStore';
+import type { BotStatusArtworkStatus } from '../../../shared/botStatusArtwork';
 
 export type BotCapabilityKind = 'skill' | 'mcp' | 'toolset';
 export type BotCapabilityEntry = {
@@ -33,6 +34,8 @@ export interface BotSettingsTarget {
   profile: {
     update(botId: string, patch: BotProfileUpdatePatch): Promise<BotProfile>;
     chooseAvatar(botId: string, avatarImageBase64?: string): Promise<BotProfile | null>;
+    setStatusArtwork?(botId: string, status: BotStatusArtworkStatus, input: { avatarImageBase64?: string; clear?: boolean }): Promise<BotProfile | null>;
+    setStatusArtworkPack?(botId: string, packId: string | null): Promise<BotProfile | null>;
     retryInvitation(botId: string): Promise<void>;
   };
   lifecycle: { run(request: BotLifecycleActionRequest): Promise<BotLifecycleActionResult> };

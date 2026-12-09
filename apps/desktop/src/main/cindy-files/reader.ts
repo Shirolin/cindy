@@ -4,20 +4,29 @@ import JSZip from 'jszip';
 import { PLUGIN_MEMBER_UPLOAD_MAX_ARCHIVE_BYTES, PLUGIN_MEMBER_UPLOAD_MAX_ZIP_ENTRIES } from '@cindy/plugin-protocol';
 import {
   CINDY_PACKAGE_MANIFEST, CindyFileError, isCindyPackagePath,
-  parseCindyPackageManifest, type CindyThemePackageManifest,
+  parseCindyPackageManifest, type CindyAvatarPackManifest, type CindyThemePackageManifest,
 } from '../../shared/cindyFile';
 import { readBoundedFileFollowLinks } from '../utils/readBoundedFile';
 import { isZipSymbolicLinkMode } from '../cindy-brain/ghostZipPermissions';
 
 export const CINDY_MANIFEST_MAX_BYTES = 256 * 1024;
 
-export type InspectedCindyFile = { type: 'plugin' } | {
-  type: 'theme';
-  manifest: CindyThemePackageManifest;
-  packageSha256: string;
-  zip: JSZip;
-  prefix: string;
-};
+export type InspectedCindyFile =
+  | { type: 'plugin' }
+  | {
+      type: 'theme';
+      manifest: CindyThemePackageManifest;
+      packageSha256: string;
+      zip: JSZip;
+      prefix: string;
+    }
+  | {
+      type: 'avatar-pack';
+      manifest: CindyAvatarPackManifest;
+      packageSha256: string;
+      zip: JSZip;
+      prefix: string;
+    };
 
 export async function readCindyZipEntry(entry: JSZip.JSZipObject, maxBytes: number): Promise<Buffer> {
   return new Promise((resolve, reject) => {
@@ -79,8 +88,10 @@ export async function inspectCindyFile(filePath: string): Promise<InspectedCindy
   let raw: unknown;
   try { raw = JSON.parse((await readCindyZipEntry(manifestEntry, CINDY_MANIFEST_MAX_BYTES)).toString('utf8')); }
   catch { throw new CindyFileError('invalid'); }
-  return {
-    type: 'theme', manifest: parseCindyPackageManifest(raw), zip, prefix,
-    packageSha256: createHash('sha256').update(bytes).digest('hex'),
-  };
+  const manifest = parseCindyPackageManifest(raw);
+  const packageSha256 = createHash('sha256').update(bytes).digest('hex');
+  if (manifest.type === 'avatar-pack') {
+    return { type: 'avatar-pack', manifest, zip, prefix, packageSha256 };
+  }
+  return { type: 'theme', manifest, zip, prefix, packageSha256 };
 }

@@ -264,6 +264,11 @@ import type {
 } from '../shared/local-themes';
 import type { LocalThemeImportResult } from '../shared/theme-import/types';
 import type { CindyFileOpenResult } from '../shared/cindyFile';
+import type {
+  AvatarPackDeleteResult,
+  AvatarPackImportResult,
+  InstalledAvatarPack,
+} from '../shared/avatarPacks';
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES, isLocalePreference, type LocalePreference, type SupportedLocale } from '../shared/locale';
 import type { RawReleaseNotes } from '../shared/releaseNotesContent';
 import {
@@ -774,6 +779,7 @@ const fanOutVoiceLocalAsrStatusChanged = createIpcFanOut(VOICE_LOCAL_ASR_CHANNEL
 const fanOutVoiceInputPowerStateChange = createIpcFanOut(VOICE_INPUT_POWER_STATE_CHANNEL);
 const fanOutAppShortcutsChanged = createIpcFanOut('app-shortcuts:changed');
 const fanOutLocalThemesChanged = createIpcFanOut('local-themes:changed');
+const fanOutAvatarPacksChanged = createIpcFanOut('avatar-packs:changed');
 const fanOutLayoutChanged = createIpcFanOut('layout:changed');
 const fanOutRetirementOpen = createIpcFanOut('ghosts:retirement-open');
 const fanOutGithubPluginReleaseProgress = createIpcFanOut('ghosts:github-release:progress');
@@ -1422,6 +1428,16 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
   cindyFiles: {
     open: (filePath: string): Promise<CindyFileOpenResult> => ipcRenderer.invoke('cindy-files:open', filePath),
+  },
+
+  avatarPacks: {
+    list: (): Promise<InstalledAvatarPack[]> => ipcRenderer.invoke('avatar-packs:list'),
+    import: (filePath?: string): Promise<AvatarPackImportResult> =>
+      ipcRenderer.invoke('avatar-packs:import', filePath),
+    delete: (packId: string): Promise<AvatarPackDeleteResult> =>
+      ipcRenderer.invoke('avatar-packs:delete', packId),
+    onChanged: (cb: (packs: InstalledAvatarPack[]) => void): (() => void) =>
+      fanOutAvatarPacksChanged((data) => cb(data as InstalledAvatarPack[])),
   },
 
   localThemes: {
@@ -6460,6 +6476,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
         ipcRenderer.invoke('local-db:bots:choose-avatar-source'),
       chooseAvatar: (body: { botId: string; avatarImageBase64?: string }): Promise<unknown> =>
         ipcRenderer.invoke('local-db:bots:choose-avatar', body),
+      setStatusArtwork: (body: { botId: string; status: string; avatarImageBase64?: string; clear?: boolean }): Promise<unknown> =>
+        ipcRenderer.invoke('local-db:bots:set-status-artwork', body),
+      setStatusArtworkPack: (body: { botId: string; packId: string | null }): Promise<unknown> =>
+        ipcRenderer.invoke('local-db:bots:set-status-artwork-pack', body),
       searchHistory: (body: unknown): Promise<unknown> =>
         ipcRenderer.invoke('local-db:bots:search-history', body),
       create: (body: unknown): Promise<unknown> => ipcRenderer.invoke('local-db:bots:create', body),

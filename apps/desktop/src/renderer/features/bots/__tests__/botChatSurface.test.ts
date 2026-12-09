@@ -19,7 +19,9 @@ describe('Bot 对话的判定条件', () => {
 
   it('气泡头像只在 Bot 对话下传给消息流', () => {
     expect(sessionView).toContain('assistantAvatar={botAssistantAvatar}');
-    expect(sessionView).toContain('<BotAvatar bot={botChatIdentity} size="sm" />');
+    expect(sessionView).toContain('latestAssistantAvatar={botLatestAssistantAvatar}');
+    expect(sessionView).toContain('<BotAvatar bot={botChatIdentity} size="sm" status="idle" animated={false} />');
+    expect(sessionView).toContain('<BotChatLiveAvatar bot={botChatIdentity} size="sm" />');
   });
 
   it('伙伴对话换占位符并保留模型/智能路由切换控件', () => {
@@ -105,7 +107,7 @@ describe('伙伴消息流复用工作组件并保留独立过程分组', () => {
     expect(messageStream).toContain("from '@/features/bots/botConversationPresentation'");
     expect(messageStream).toContain('compact={false}');
     expect(messageStream).not.toContain('compact={simplifiedBotConversation}');
-    expect(messageStream).toMatch(/companionAvatar=\{simplifiedBotConversation\s*\? botContinuationKeys\.has\(item\.key\) \? botReplyColumnSpacer : assistantAvatar\s*: undefined\}/);
+    expect(messageStream).toMatch(/companionAvatar=\{simplifiedBotConversation\s*\? botContinuationKeys\.has\(item\.key\)\s*\? botReplyColumnSpacer\s*: item\.key === latestBotAvatarKey\s*\? \(latestAssistantAvatar \?\? assistantAvatar\)\s*: assistantAvatar\s*: undefined\}/);
     expect(messageStream).not.toContain('data-testid="bot-thinking-indicator"');
     expect(sessionView).not.toContain('<BotWorkingStatus');
     expect(sessionView).toContain('<RunningStatusBar');

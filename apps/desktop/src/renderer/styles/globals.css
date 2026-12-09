@@ -1490,6 +1490,47 @@ body.resizing-pane [data-ghost-webview] {
   will-change: opacity;
 }
 
+@keyframes status-artwork-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.status-artwork-in {
+  animation: status-artwork-in var(--motion-fast) var(--motion-ease-out) both;
+}
+
+@keyframes status-artwork-done-pop {
+  0% {
+    transform: scale(0.88);
+  }
+  60% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.status-artwork-done-pop {
+  animation: status-artwork-done-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes status-artwork-breathing {
+  0%,
+  100% {
+    opacity: 0.7;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.status-artwork-breathing {
+  animation: status-artwork-breathing 1.5s ease-in-out infinite;
+  will-change: opacity;
+}
+
 .pr-glyph-breath {
   position: absolute;
   inset: -2px;
@@ -1633,6 +1674,9 @@ body.resizing-pane [data-ghost-webview] {
   .status-done-check,
   .plan-step-light-breathing,
   .session-status-breathing,
+  .status-artwork-in,
+  .status-artwork-done-pop,
+  .status-artwork-breathing,
   .project-icon-running-ring,
   .session-card--settle,
   .thinking-dot,
@@ -1675,6 +1719,7 @@ body.resizing-pane [data-ghost-webview] {
 [data-app-hidden='true'] .composer-send-beam-rotor,
 [data-app-hidden='true'] .plan-step-light-breathing,
 [data-app-hidden='true'] .session-status-breathing,
+[data-app-hidden='true'] .status-artwork-breathing,
 [data-app-hidden='true'] .project-icon-running-ring,
 [data-app-hidden='true'] .pr-glyph-breath,
 [data-app-hidden='true'] .thinking-dot,

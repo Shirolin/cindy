@@ -90,4 +90,61 @@ describe('Cindy file identification', () => {
     await fs.writeFile(file, await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }));
     await expect(inspectCindyFile(file)).rejects.toMatchObject({ code: 'invalid' });
   });
+
+  it.each(['', 'wrapped/'])('identifies a declared avatar-pack and binds it to package bytes (%s)', async (prefix) => {
+    const packManifest = {
+      formatVersion: 1,
+      type: 'avatar-pack',
+      id: 'black-cat-buddy',
+      name: { 'zh-CN': '小黑猫伙伴', en: 'Black Cat Buddy' },
+      defaultHue: 'violet',
+      states: {
+        idle: { still: 'stills/idle.png', animated: 'animations/idle.webp' },
+      },
+      motion: { breathingOnRunning: true, donePop: true },
+    };
+    const file = await archive({
+      'cindy.json': JSON.stringify(packManifest),
+      'stills/idle.png': 'stub',
+      'animations/idle.webp': 'stub',
+    }, prefix);
+    const result = await inspectCindyFile(file);
+    expect(result.type).toBe('avatar-pack');
+    if (result.type !== 'avatar-pack') return;
+    expect(result.manifest).toEqual(packManifest);
+    expect(result.packageSha256).toMatch(/^[a-f0-9]{64}$/);
+  });
+
+  it('rejects unsupported avatar-pack format versions and invalid avatar-pack manifests', async () => {
+    const validBase = {
+      formatVersion: 1,
+      type: 'avatar-pack',
+      id: 'sample-pack',
+      name: 'Sample Pack',
+      states: { idle: { still: 'stills/idle.png' } },
+    };
+    await expect(
+      inspectCindyFile(await archive({ 'cindy.json': JSON.stringify({ ...validBase, formatVersion: 2 }) })),
+    ).rejects.toMatchObject({ code: 'unsupported' });
+
+    const invalidCases = [
+      { ...validBase, id: 'Bad_Id' },
+      { ...validBase, id: 'con' },
+      { ...validBase, name: '' },
+      { ...validBase, name: {} },
+      { ...validBase, defaultHue: 'rainbow' },
+      { ...validBase, states: {} },
+      { ...validBase, states: { sleeping: { still: 'stills/idle.png' } } },
+      { ...validBase, states: { idle: { still: '../outside.png' } } },
+      { ...validBase, states: { idle: { still: 'stills/idle.png', extra: 'x' } } },
+      { ...validBase, motion: { breathingOnRunning: 'yes' } },
+      { ...validBase, motion: { unknownFlag: true } },
+      { ...validBase, script: 'evil.js' },
+    ];
+    for (const bad of invalidCases) {
+      await expect(
+        inspectCindyFile(await archive({ 'cindy.json': JSON.stringify(bad) })),
+      ).rejects.toMatchObject({ code: 'invalid' });
+    }
+  });
 });

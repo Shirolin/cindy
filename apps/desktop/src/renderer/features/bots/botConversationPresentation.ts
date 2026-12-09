@@ -72,6 +72,22 @@ export function botUnreadBoundaryItemKey(
   return null;
 }
 
+export function latestBotAvatarItemKey(
+  items: readonly RenderItem[],
+  continuations: ReadonlySet<string>,
+): string | null {
+  for (let index = items.length - 1; index >= 0; index -= 1) {
+    const item = items[index]!;
+    if (item.type === 'message' && item.message.role === 'user' && !item.message.systemCardType) {
+      return null;
+    }
+    if ((item.type === 'work_group' || isProse(item)) && !continuations.has(item.key)) {
+      return item.key;
+    }
+  }
+  return null;
+}
+
 function isProse(item: RenderItem): item is MessageRenderItem {
   return item.type === 'message' && item.message.role === 'assistant'
     && !item.message.systemCardType;

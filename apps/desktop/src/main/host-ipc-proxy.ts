@@ -84,7 +84,8 @@ const unsupported = (entry: HostIpcEntry) => createIpcError(
   'UNSUPPORTED_CAPABILITY', `Capability ${entry.channel} is not supported in host client mode`,
 );
 
-const GROUP_SCHEDULE_CHANNELS = new Set([
+const NEGOTIATED_V2_CHANNELS = new Set([
+  'local-db:bots:list',
   'maker:schedule:create', 'maker:schedule:get', 'maker:schedule:list',
   'maker:schedule:list-runs', 'maker:schedule:update',
 ]);
@@ -343,7 +344,7 @@ export function createHostIpcProxy(deps: HostIpcProxyDeps): HostIpcProxy {
       }
       throw error;
     });
-    if (GROUP_SCHEDULE_CHANNELS.has(entry.channel)) {
+    if (NEGOTIATED_V2_CHANNELS.has(entry.channel)) {
       const extended = findHostIpcEntry(`${entry.channel}:v2`);
       if (extended && offered.get(extended.channel) === hostIpcFingerprint(extended) && !mismatched.has(extended.channel)) {
         entry = extended;

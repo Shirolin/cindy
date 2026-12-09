@@ -232,6 +232,7 @@ export const botProfiles = sqliteTable(
     description: text('description').notNull().default(''),
     avatar: text('avatar').notNull().default('🤖'),
     avatarColor: text('avatar_color').notNull().default('violet'),
+    statusArtwork: text('status_artwork').notNull().default(''),
     status: text('status', { enum: ['active', 'paused', 'error', 'archived', 'deleting'] })
       .notNull()
       .default('active'),

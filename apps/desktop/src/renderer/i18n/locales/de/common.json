@@ -15554,6 +15554,41 @@
       "metaSource": "Quelle",
       "metaWorkspace": "Arbeitsbereich",
       "metaGoal": "Ziel"
+    },
+    "statusArtwork": {
+      "title": "Statusavatare für Freunde",
+      "description": "Importiere ein .cindy-Avatarpaket oder lege für jeden der sechs Zustände deines Freundes ein eigenes Bild fest. Wenn sich der Zustand ändert, wechselt der Avatar in der Seitenleiste und im Chat automatisch.",
+      "idle": "Inaktiv",
+      "choose": "Bild auswählen",
+      "replace": "Bild ändern",
+      "clear": "Standardbild wiederherstellen",
+      "failed": "Avatar konnte nicht gespeichert werden",
+      "breathingTitle": "Atmender Avatar bei der Arbeit",
+      "breathingHint": "Während dein Freund arbeitet, pulsiert der Avatar sanft. Ausschalten hält ihn still.",
+      "enabledTitle": "Statusavatare anzeigen",
+      "enabledHint": "Avatare in der Seitenleiste und im Chat je nach Status wechseln. Aus zeigt den normalen Avatar.",
+      "backgroundColorTitle": "Hintergrundfarbe",
+      "backgroundColorHint": "Wird hinter transparenten Statusavataren und dem normalen Avatar verwendet.",
+      "hue": {
+        "red": "Rot",
+        "orange": "Orange",
+        "amber": "Bernstein",
+        "green": "Grün",
+        "teal": "Petrol",
+        "blue": "Blau",
+        "violet": "Violett",
+        "pink": "Rosa",
+        "graphite": "Graphit"
+      },
+      "packTitle": "Avatarpaket",
+      "packHint": "Wende ein installiertes .cindy-Avatarpaket auf alle sechs Zustände an oder wähle „Keines“ für den normalen Avatar.",
+      "packNone": "Keines",
+      "importPack": ".cindy importieren",
+      "deletePack": "Avatarpaket löschen",
+      "deletePackConfirmTitle": "Avatarpaket löschen?",
+      "deletePackConfirmBody": "Dadurch wird „{{name}}“ für alle Freunde auf diesem Computer entfernt. Freunde, die es verwenden, zeigen wieder ihren normalen Avatar.",
+      "packImportFailed": "Avatarpaket konnte nicht importiert werden",
+      "packImported": "Avatarpaket „{{name}}“ importiert"
     }
   },
   "common": {
@@ -26784,7 +26819,9 @@
     "invalid": "Diese Cindy-Datei ist ungültig oder beschädigt. Lade sie erneut herunter.",
     "failed": "Diese Datei konnte nicht importiert werden. Versuche es erneut.",
     "themeInstalled": "Theme hinzugefügt. Wähle es in den Darstellungseinstellungen aus.",
-    "refreshFailed": "Das Theme wurde installiert, aber die Liste konnte nicht aktualisiert werden. Aktualisiere sie in den Darstellungseinstellungen."
+    "refreshFailed": "Das Theme wurde installiert, aber die Liste konnte nicht aktualisiert werden. Aktualisiere sie in den Darstellungseinstellungen.",
+    "avatarPackInstalled": "Avatarpaket „{{name}}“ hinzugefügt. Wähle es in den Einstellungen deines Freundes aus.",
+    "avatarPackRefreshFailed": "Das Avatarpaket wurde installiert, aber die Liste konnte nicht aktualisiert werden. Öffne die Einstellungen erneut."
   },
   "modelGroups": {
     "title": "Smartes Routing",

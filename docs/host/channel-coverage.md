@@ -90,7 +90,7 @@
 | A | 任务、消息与输入队列 | <code>^(local-db:(sessions&#124;messages&#124;history&#124;session-share&#124;session-import&#124;right-sidebar-tabs&#124;recent-workdirs&#124;subagent-runs&#124;conversations&#124;task-tags&#124;project-aliases&#124;ensure-ready&#124;maintenance)&#124;maker:(session&#124;input&#124;send&#124;steer&#124;create-session&#124;close-session&#124;abort-session&#124;fork&#124;rewind&#124;compact&#124;message&#124;get-session&#124;navigate-session&#124;side-chat&#124;goal&#124;turn-change&#124;persist-turn&#124;working-status&#124;any-session&#124;export-session&#124;generate-title&#124;regenerate-title&#124;auto-title&#124;predict-prompt&#124;switch-session-agent&#124;write-plan-file&#124;images&#124;get-context&#124;set-))</code> | — |
 | A | 自动化 | `^maker:schedule` | — |
 | A | Orca | <code>^(maker:(orca&#124;worker&#124;team&#124;mark-orca&#124;sync-worker)&#124;local-db:orca)</code> | — |
-| A | 伙伴与 IM | <code>^(maker:(bot&#124;companion&#124;im-)&#124;local-db:bots&#124;binding:&#124;botImConnection&#124;telegramBot&#124;wechatBot&#124;feishuBot&#124;discordBot&#124;dingtalkBot&#124;wecomBot&#124;wecomGroupNotification&#124;desktop:cc-prefs&#124;companion-import)</code> | <code>^(im&#124;bot-import)&#92;b</code> |
+| A | 伙伴与 IM | <code>^(maker:(bot&#124;companion&#124;im-)&#124;local-db:bots&#124;avatar-packs:&#124;binding:&#124;botImConnection&#124;telegramBot&#124;wechatBot&#124;feishuBot&#124;discordBot&#124;dingtalkBot&#124;wecomBot&#124;wecomGroupNotification&#124;desktop:cc-prefs&#124;companion-import)</code> | <code>^(im&#124;bot-import)&#92;b</code> |
 | A | 账号与凭据 | <code>^(auth:&#124;safe-storage&#124;builtin-api-key&#124;plugin-oauth&#124;maker:(api-key&#124;claude-oauth&#124;xai-oauth&#124;auth:&#124;subscription))</code> | — |
 | A | 供应商与模型 | <code>^(maker:(provider&#124;model&#124;usage&#124;local-model&#124;llamacpp&#124;sync-provider&#124;auxiliary-model&#124;subagent-model&#124;claude-session-route)&#124;provider-group&#124;provider-share&#124;model-favorites&#124;model-access)</code> | — |
 | A | 插件、技能与 MCP | <code>^(ghosts:&#124;ghost-pipe&#124;forge-oidc&#124;maker:(plugins&#124;plugin-setup&#124;mcp&#124;runtime-plugins&#124;pi-packages)&#124;plugin-market&#124;plugin-publisher&#124;plugin-contributions&#124;skillhub)</code> | — |
@@ -211,6 +211,9 @@
 | `auth:qr-handoff:decide` | invoke | A（账号与凭据） | — | 0 | `bootstrap-electron.ts` |
 | `auth:qr-handoff:state` | invoke | A（账号与凭据） | — | 0 | `bootstrap-electron.ts` |
 | `auth:refresh` | invoke | contract | — | 0 | `bootstrap-electron.ts` |
+| `avatar-packs:delete` | invoke | A（伙伴与 IM） | — | 0 | `avatar-packs/register.ts` |
+| `avatar-packs:import` | invoke | C-两段式（窗口做界面动作，数据调 Host）（伙伴与 IM，但处理函数用到窗口 API：BrowserWindow.fromWebContents、dialog；窗口做界面动作，数据那一半调 Host） | — | 0 | `avatar-packs/register.ts` |
+| `avatar-packs:list` | invoke | A（伙伴与 IM） | — | 0 | `avatar-packs/register.ts` |
 | `away-guard:get-state` | invoke | B（本机屏幕截取、录制、远程桌面与本机隐私权限） | 窗口本地照常处理 | 2 | `remote-desktop/awayGuardService.ts` |
 | `away-guard:preview` | invoke | B（本机屏幕截取、录制、远程桌面与本机隐私权限） | 窗口本地照常处理 | 0 | `remote-desktop/awayGuardService.ts` |
 | `away-guard:set-delay` | invoke | B（本机屏幕截取、录制、远程桌面与本机隐私权限） | 窗口本地照常处理 | 0 | `remote-desktop/awayGuardService.ts` |
@@ -659,6 +662,8 @@
 | `local-db:bots:read-state:get` | invoke | contract | — | 1 | `maker-ipc/botReadStateIpc.ts` |
 | `local-db:bots:read-state:update` | invoke | contract | — | 6 | `maker-ipc/botReadStateIpc.ts` |
 | `local-db:bots:search-history` | invoke | contract | — | 0 | `localDb/ipc/bots.ts` |
+| `local-db:bots:set-status-artwork` | invoke | A（伙伴与 IM） | — | 0 | `localDb/ipc/bots.ts` |
+| `local-db:bots:set-status-artwork-pack` | invoke | A（伙伴与 IM） | — | 0 | `localDb/ipc/bots.ts` |
 | `local-db:bots:skills:core` | invoke | contract | — | 0 | `localDb/ipc/botSkillSettingsIpc.ts` |
 | `local-db:bots:skills:delete` | invoke | contract | — | 0 | `localDb/ipc/botSkillSettingsIpc.ts` |
 | `local-db:bots:skills:list` | invoke | contract | — | 0 | `localDb/ipc/bots.ts` |

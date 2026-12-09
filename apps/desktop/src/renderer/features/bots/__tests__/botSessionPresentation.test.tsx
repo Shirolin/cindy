@@ -9,7 +9,15 @@ const h = vi.hoisted(() => ({
   location: { key: '', state: null as null | { companionShortcut: true } },
   redirect: vi.fn(),
   get: vi.fn(), list: vi.fn(), history: vi.fn(), invoke: vi.fn(),
-  profiles: [] as Array<{ id: string; name: string; avatar: string; avatarColor: string; invitation?: { stage: string } }>,
+  profiles: [] as Array<{
+    id: string;
+    name: string;
+    avatar: string;
+    avatarColor: string;
+    statusArtwork?: import('../../../../shared/botStatusArtwork').BotStatusArtwork;
+    invitation?: { stage: string };
+  }>,
+  seenIdentities: [] as Array<BotChatBinding | undefined>,
   profileListeners: new Set<() => void>(),
   cloud: null as null | import('../../../../shared/companionCloud').CompanionCloudSnapshot,
 }));
@@ -41,10 +49,11 @@ vi.mock('../useBotIslandVisibleSession', () => ({ useBotIslandVisibleSession: ()
 vi.mock('../BotDmThreadHost', () => ({ BotDmThreadHost: ({ children }: { children: import('react').ReactNode }) => <>{children}</> }));
 vi.mock('@/features/cc-agent/CCAgentSessionView', () => ({
   CCAgentSessionView: ({ botIdentity, botInvitationStage, readOnly, botMentions, shortcutFocusKey }: { shortcutFocusKey?: string; botIdentity?: BotChatBinding; botInvitationStage?: string; readOnly?: boolean; botMentions?: Array<{ id: string }> }) => {
+    h.seenIdentities.push(botIdentity);
     const sessions = useRemoteProjectSessions();
     const identity = resolveBotChatIdentity(botIdentity, h.params.sessionId);
     if (h.params.deviceId && !sessions.some(row => row.id === h.params.sessionId)) return <div>metadata-loading</div>;
-    return <div data-shortcut-focus={shortcutFocusKey} data-name={identity?.name} data-avatar={identity?.avatar} data-device-id={identity?.deviceId} data-read-only={readOnly} data-invitation-stage={botInvitationStage ?? ''} data-mentions={(botMentions ?? []).map(item => item.id).join(',')}>{identity ? `companion:${identity.id}` : 'task controls'}</div>;
+    return <div data-shortcut-focus={shortcutFocusKey} data-name={identity?.name} data-avatar={identity?.avatar} data-status-artwork={JSON.stringify(identity?.statusArtwork ?? null)} data-device-id={identity?.deviceId} data-read-only={readOnly} data-invitation-stage={botInvitationStage ?? ''} data-mentions={(botMentions ?? []).map(item => item.id).join(',')}>{identity ? `companion:${identity.id}` : 'task controls'}</div>;
   },
 }));
 import { BotSessionView } from '../BotSessionView';
@@ -56,7 +65,7 @@ beforeEach(() => {
   h.redirect.mockClear();
   h.get.mockReset(); h.list.mockReset().mockResolvedValue([]); h.history.mockReset();
   h.invoke.mockReset(); remoteProjectsStore.clear(); remoteProjectsStore.__resetPinnedOriginsForTest();
-  h.profiles = []; h.profileListeners.clear(); h.cloud = null;
+  h.profiles = []; h.profileListeners.clear(); h.cloud = null; h.seenIdentities = [];
   window.electronAPI = { localDb: { bots: { get: h.get, list: h.list, history: h.history } }, deviceLink: { invoke: h.invoke } } as unknown as Window['electronAPI'];
 });
 afterEach(() => { cleanup(); remoteProjectsStore.clear(); remoteProjectsStore.__resetPinnedOriginsForTest(); });
@@ -172,4 +181,33 @@ it('offers only teammates that run here to send to or delegate to, not copies th
   const chat = await screen.findByText('companion:bot');
   expect(chat.getAttribute('data-mentions')).toBe('kept');
   expect(h.list).not.toHaveBeenCalled();
+});
+
+it('forwards statusArtwork onto botIdentity and keeps identity stable across unrelated roster refreshes', async () => {
+  const idleUrl = `cindy-media://blobs/${'1'.repeat(64)}.png`;
+  const nextIdleUrl = `cindy-media://blobs/${'2'.repeat(64)}.png`;
+  h.get.mockResolvedValue({
+    id: 'bot',
+    name: 'Melody',
+    status: 'active',
+    statusArtwork: { idle: idleUrl },
+    sessions: [{ id: 'chat', kind: 'chat', status: 'active', role: 'canonical' }],
+  });
+  h.profiles = [{ id: 'bot', name: 'Melody', avatar: '🎵', avatarColor: 'violet', statusArtwork: { idle: idleUrl } }];
+  render(<BotSessionView />);
+  const chat = await screen.findByText('companion:bot');
+  expect(JSON.parse(chat.getAttribute('data-status-artwork')!)).toEqual({ idle: idleUrl });
+
+  const settledIdentity = h.seenIdentities[h.seenIdentities.length - 1];
+  await act(async () => {
+    h.profiles = [{ id: 'bot', name: 'Melody', avatar: '🎵', avatarColor: 'violet', statusArtwork: { idle: idleUrl } }];
+    for (const listener of h.profileListeners) listener();
+  });
+  expect(h.seenIdentities[h.seenIdentities.length - 1]).toBe(settledIdentity);
+
+  await act(async () => {
+    h.profiles = [{ id: 'bot', name: 'Melody', avatar: '🎵', avatarColor: 'violet', statusArtwork: { idle: nextIdleUrl } }];
+    for (const listener of h.profileListeners) listener();
+  });
+  expect(JSON.parse(screen.getByText('companion:bot').getAttribute('data-status-artwork')!)).toEqual({ idle: nextIdleUrl });
 });

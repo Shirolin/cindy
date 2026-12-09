@@ -91,6 +91,8 @@ import {
 import { migrateLegacyTeammateAvatar } from './legacyTeammateAvatar.js';
 import { MAKER_PUSH } from '../../maker-ipc/channels.js';
 import { setBotProfileAvatarCore } from './botAvatarProfileCore.js';
+import { listInstalledAvatarPacks } from '../../avatar-packs/loader.js';
+import { setBotStatusArtworkCore, setBotStatusArtworkPackCore } from './botStatusArtworkCore.js';
 import { decodeBotAvatarImage, validateBotAvatarBuffer, storeTeammateAvatarImage, readDefaultTeammatePortrait } from './botAvatarSelection.js';
 import {
   isBotTemplatePresetId,
@@ -1110,6 +1112,63 @@ export function registerBotIpc(onCreatedTopic?: (id: string, subject: string, in
     ownerBoundary.assertCurrent();
 
     return { canceled: false, profile: await setBotProfileAvatar(botId, image) };
+  });
+
+  ipcMain.handle('local-db:bots:set-status-artwork', async (event, raw: unknown) => {
+    assertTrustedAppRendererEvent(event);
+    const owner = captureBotOperationOwner();
+    const client = getDbClient();
+    const db = client.drizzle;
+    return setBotStatusArtworkCore(raw, {
+      readCurrent: async (botId) => {
+        const [row] = await db
+          .select({
+            status: botProfiles.status,
+            statusArtwork: botProfiles.statusArtwork,
+            currentVersion: botProfiles.currentVersion,
+          })
+          .from(botProfiles)
+          .where(eq(botProfiles.id, botId))
+          .limit(1);
+        return row ?? null;
+      },
+      decodeImage: decodeBotAvatarImage,
+      storeImage: (image) => storeTeammateAvatarImage(image, db, owner.assertCurrent),
+      commitUpdate: async (payload) => {
+        await client.tx('bots.updateProfile', payload);
+      },
+      readProfile: (botId) => readProfile(client, botId),
+      broadcastUpdated: (botId) => broadcastBotProfileChanged({ botId, change: 'updated' }),
+      assertCurrent: owner.assertCurrent,
+    });
+  });
+
+  ipcMain.handle('local-db:bots:set-status-artwork-pack', async (event, raw: unknown) => {
+    assertTrustedAppRendererEvent(event);
+    const owner = captureBotOperationOwner();
+    const client = getDbClient();
+    const db = client.drizzle;
+    return setBotStatusArtworkPackCore(raw, {
+      readCurrent: async (botId) => {
+        const [row] = await db
+          .select({
+            status: botProfiles.status,
+            statusArtwork: botProfiles.statusArtwork,
+            currentVersion: botProfiles.currentVersion,
+          })
+          .from(botProfiles)
+          .where(eq(botProfiles.id, botId))
+          .limit(1);
+        return row ?? null;
+      },
+      hasPack: (packId) => listInstalledAvatarPacks().some((pack) => pack.id === packId),
+      commitUpdate: async (payload) => {
+        await client.tx('bots.updateProfile', payload);
+      },
+      readProfile: (botId) => readProfile(client, botId),
+      broadcastUpdated: (botId) => broadcastBotProfileChanged({ botId, change: 'updated' }),
+      assertCurrent: owner.assertCurrent,
+    });
   });
 
   ipcMain.handle('local-db:bots:search-history', async (event, raw: unknown) => {

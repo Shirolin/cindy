@@ -11,11 +11,16 @@ const state = vi.hoisted(() => ({
   handlers: new Map<string, (event: unknown, file: unknown) => Promise<unknown>>(),
 }));
 vi.mock('electron', () => ({
+  app: { getPath: () => path.join(state.home, 'userData') },
+  dialog: { showOpenDialog: vi.fn(async () => ({ canceled: true, filePaths: [] })) },
   ipcMain: { handle: (name: string, handler: never) => state.handlers.set(name, handler), on() {} },
-  BrowserWindow: { getAllWindows: () => [
-    { id: 1, webContents: { send: state.send } },
-    { id: 2, webContents: { send: state.otherSend } },
-  ] },
+  BrowserWindow: {
+    fromWebContents: () => null,
+    getAllWindows: () => [
+      { id: 1, webContents: { send: state.send } },
+      { id: 2, webContents: { send: state.otherSend } },
+    ],
+  },
 }));
 vi.mock('node:os', async (original) => {
   const actual = await original<typeof import('node:os')>();
@@ -33,7 +38,10 @@ vi.mock('../../local-themes/omarchy', async (original) => ({
 vi.mock('../../logger', () => ({ createLogger: () => ({ warn() {}, info() {} }) }));
 vi.mock('../../appSessionState', () => ({
   activeOwnerScopeKey: () => `local:owner:${state.generation}`,
+  getActiveAppSession: () => ({ mode: 'local', dataOwnerId: 'owner', generation: state.generation }),
   isAppSessionBoundaryPending: () => state.pending,
+  ownerScopedUserDataPath: (...parts: string[]) => path.join(state.home, 'userData', 'owners', 'owner', ...parts),
+  onAppSessionStable: () => () => {},
 }));
 
 import * as reader from '../reader';
@@ -147,5 +155,34 @@ describe('Cindy file IPC', () => {
     expect(state.otherSend).not.toHaveBeenCalled();
     state.pending = true;
     expect(await invoke(source)).toEqual({ type: 'failed' });
+  });
+
+  it('installs an avatar-pack through cindy-files:open and broadcasts avatar-packs:changed', async () => {
+    const { default: sharp } = await import('sharp');
+    const png = await sharp({
+      create: { width: 16, height: 16, channels: 4, background: { r: 10, g: 20, b: 30, alpha: 1 } },
+    }).png().toBuffer();
+    const zip = new JSZip();
+    zip.file('cindy.json', JSON.stringify({
+      formatVersion: 1,
+      type: 'avatar-pack',
+      id: 'smoke-pack',
+      name: { en: 'Smoke Pack', 'zh-CN': '测试包' },
+      states: { idle: { still: 'stills/idle.png' } },
+    }));
+    zip.file('stills/idle.png', png);
+    const source = path.join(root, 'smoke-pack.cindy');
+    fs.writeFileSync(source, await zip.generateAsync({ type: 'nodebuffer' }));
+
+    const result = await invoke(source);
+    expect(result).toMatchObject({ type: 'avatar-pack', id: 'smoke-pack' });
+    expect(state.send).toHaveBeenCalledWith(
+      'avatar-packs:changed',
+      [expect.objectContaining({ id: 'smoke-pack' })],
+    );
+    expect(state.otherSend).toHaveBeenCalledWith(
+      'avatar-packs:changed',
+      [expect.objectContaining({ id: 'smoke-pack' })],
+    );
   });
 });

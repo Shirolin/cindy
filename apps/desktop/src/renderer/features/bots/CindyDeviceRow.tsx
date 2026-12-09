@@ -82,7 +82,7 @@ export function CindyDeviceRow({
         aria-label={`${bot.name} · ${current.label}`}
       />
       <span className="pointer-events-none relative flex shrink-0">
-        <BotAvatar bot={bot} size="row" />
+        <BotAvatar bot={bot} size="row" status={status} />
       </span>
       <div className="pointer-events-none relative grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-0.5">
         <span className="flex min-w-0 items-center gap-2">

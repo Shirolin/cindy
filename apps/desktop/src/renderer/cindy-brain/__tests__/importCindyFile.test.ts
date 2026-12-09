@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { toast } from '@/lib/toast';
+import { refreshAvatarPacks } from '@/features/bots/avatarPackStore';
 import { refreshLocalThemes } from '@/themes/local-themes';
 import { importCindyFile } from '../importCindyFile';
 import type { CindyFileOpenResult } from '../../../shared/cindyFile';
 
 vi.mock('@/lib/toast', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('@/features/bots/avatarPackStore', () => ({ refreshAvatarPacks: vi.fn(async () => []) }));
 vi.mock('@/themes/local-themes', () => ({ refreshLocalThemes: vi.fn(async () => ({ success: true, themes: [], diagnostics: [] })) }));
 
 const t = ((key: string) => key) as never;
@@ -55,5 +57,25 @@ describe('Cindy file import routing', () => {
     expect(toast.error).toHaveBeenCalledWith('cindyFiles.refreshFailed');
     expect(toast.success).not.toHaveBeenCalled();
     expect(openThemes).toHaveBeenCalledOnce();
+  });
+
+  it('refreshes avatar packs and notifies on avatar-pack import without touching themes or plugins', async () => {
+    const { install, inspect } = setup({ type: 'avatar-pack', id: 'black-cat-buddy', name: 'Black Cat Buddy' });
+    const openThemes = vi.fn();
+    await importCindyFile('/tmp/black-cat-buddy.cindy', { t, openThemes });
+    expect(refreshAvatarPacks).toHaveBeenCalledOnce();
+    expect(toast.success).toHaveBeenCalledWith('cindyFiles.avatarPackInstalled', { duration: 5000 });
+    expect(refreshLocalThemes).not.toHaveBeenCalled();
+    expect(openThemes).not.toHaveBeenCalled();
+    expect(install).not.toHaveBeenCalled();
+    expect(inspect).not.toHaveBeenCalled();
+  });
+
+  it('surfaces avatar-pack refresh failure separately after installation', async () => {
+    setup({ type: 'avatar-pack', id: 'black-cat-buddy', name: 'Black Cat Buddy' });
+    vi.mocked(refreshAvatarPacks).mockRejectedValueOnce(new Error('List unavailable'));
+    await importCindyFile('/tmp/black-cat-buddy.cindy', { t });
+    expect(toast.error).toHaveBeenCalledWith('cindyFiles.avatarPackRefreshFailed');
+    expect(toast.success).not.toHaveBeenCalled();
   });
 });

@@ -1,5 +1,9 @@
 import { protocol, type CustomScheme } from 'electron';
 
+import { CindyFileError } from '../../shared/cindyFile';
+import { isAppSessionBoundaryPending } from '../appSessionState';
+import { getAvatarPacksDir, readInstalledAvatarPackAsset } from '../avatar-packs/loader';
+import { parseAvatarPackAssetUrl } from '../avatar-packs/packages';
 import * as blobStore from './blobStore.desktop';
 import * as ledger from './ledger';
 import { buildRangedFileResponse, buildRangedMediaResponse } from './rangeResponse';
@@ -24,6 +28,19 @@ export const cindyMediaSchemePrivilege: CustomScheme = {
 export function registerCindyMediaProtocolHandler(): void {
   protocol.handle(SCHEME, async (request) => {
     try {
+      if (parseAvatarPackAssetUrl(request.url)) {
+        const packsDir = isAppSessionBoundaryPending() ? null : getAvatarPacksDir();
+        if (!packsDir) {
+          return new Response(null, { status: 403 });
+        }
+        const { buffer, mimeType } = await readInstalledAvatarPackAsset(request.url, packsDir);
+        return buildRangedMediaResponse({
+          buffer,
+          mimeType,
+          rangeHeader: request.headers.get('range'),
+          cacheControl: 'public, max-age=31536000, immutable',
+        });
+      }
       if (blobStore.parseOrgSplashUrl(request.url)) {
         const { buffer, mimeType } = await blobStore.readOrgSplashFile(request.url);
         return buildRangedMediaResponse({
@@ -55,7 +72,7 @@ export function registerCindyMediaProtocolHandler(): void {
     } catch (err) {
       const code = (err as NodeJS.ErrnoException)?.code;
       const msg = (err as Error)?.message ?? '';
-      if (msg.includes('cindy-media:')) {
+      if (err instanceof CindyFileError || msg.includes('cindy-media:')) {
         return new Response(null, { status: 403 });
       }
       if (code === 'ENOENT') {

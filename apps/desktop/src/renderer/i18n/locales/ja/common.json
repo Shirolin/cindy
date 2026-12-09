@@ -15476,6 +15476,41 @@
       "metaSource": "元",
       "metaWorkspace": "ワークスペース",
       "metaGoal": "目標"
+    },
+    "statusArtwork": {
+      "title": "仲間のステータスアバター",
+      "description": ".cindy アバターパックをインポートするか、仲間の6つのステータスごとに画像を設定できます。ステータスが変わると、サイドバーとチャットのアバターも自動で切り替わります。",
+      "idle": "待機中",
+      "choose": "画像を選ぶ",
+      "replace": "画像を変更",
+      "clear": "既定の画像に戻す",
+      "failed": "アバターを保存できませんでした",
+      "breathingTitle": "作業中のアバターの明滅",
+      "breathingHint": "仲間が作業している間、アバターがゆっくり明滅します。オフにすると静止します。",
+      "enabledTitle": "ステータスアバターを表示",
+      "enabledHint": "ステータスに応じてサイドバーとチャットのアバターを自動で切り替えます。オフにすると通常のアバターを表示します。",
+      "backgroundColorTitle": "背景色",
+      "backgroundColorHint": "透過ステータスアバターと通常アバターの背景に使用されます。",
+      "hue": {
+        "red": "赤",
+        "orange": "オレンジ",
+        "amber": "アンバー",
+        "green": "緑",
+        "teal": "ティール",
+        "blue": "青",
+        "violet": "紫",
+        "pink": "ピンク",
+        "graphite": "グラファイト"
+      },
+      "packTitle": "アバターパック",
+      "packHint": "インストール済みの .cindy アバターパックを6つのステータスに適用します。「なし」を選ぶと通常のアバターになります。",
+      "packNone": "なし",
+      "importPack": ".cindy をインポート",
+      "deletePack": "アバターパックを削除",
+      "deletePackConfirmTitle": "アバターパックを削除しますか？",
+      "deletePackConfirmBody": "このパソコン上のすべての仲間から「{{name}}」が削除されます。使用中の仲間は通常のアバターに戻ります。",
+      "packImportFailed": "アバターパックをインポートできませんでした",
+      "packImported": "アバターパック「{{name}}」をインポートしました"
     }
   },
   "common": {
@@ -26629,7 +26664,9 @@
     "invalid": "この Cindy ファイルは無効か破損しています。ファイルを再取得してください",
     "failed": "ファイルをインポートできませんでした。再試行してください",
     "themeInstalled": "テーマを追加しました。外観設定で選択してください",
-    "refreshFailed": "テーマはインストールされましたが、一覧を更新できませんでした。外観設定で更新してください"
+    "refreshFailed": "テーマはインストールされましたが、一覧を更新できませんでした。外観設定で更新してください",
+    "avatarPackInstalled": "アバターパック「{{name}}」を追加しました。仲間の設定で選択してください",
+    "avatarPackRefreshFailed": "アバターパックはインストールされましたが、一覧を更新できませんでした。仲間の設定を開き直してください"
   },
   "modelGroups": {
     "title": "スマートルーティング",

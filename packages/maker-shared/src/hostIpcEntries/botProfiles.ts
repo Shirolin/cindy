@@ -13,7 +13,7 @@ const modelOverride = { type: 'object', nullable: true, properties: { model: tex
 const modelChain = { type: 'array', items: BOT_MODEL_ROUTE } as const;
 const capabilityMode = { ...text, enum: ['inherit', 'allowlist'] } as const;
 
-const PROFILE: HostIpcSchema = {
+const PROFILE = {
   type: 'object',
   properties: {
     id: text, name: text, description: text, identitySource: text, userContextSource: text,
@@ -53,17 +53,42 @@ const PROFILE: HostIpcSchema = {
       } },
     } } },
   },
-};
+} as const satisfies HostIpcSchema;
+
+const STATUS_ARTWORK = {
+  type: 'object',
+  properties: {
+    idle: optionalText, running: optionalText, done: optionalText,
+    error: optionalText, awaiting: optionalText, unread: optionalText,
+    packId: optionalText,
+  },
+} as const satisfies HostIpcSchema;
+
+const PROFILE_V2 = {
+  ...PROFILE,
+  properties: {
+    ...PROFILE.properties,
+    statusArtwork: STATUS_ARTWORK,
+  },
+} as const satisfies HostIpcSchema;
+
+const LIST_PARAMS = [{ type: 'object', optional: true, nullable: true, properties: {
+  lastReadAtByBotId: { type: 'record', values: json, optional: true },
+  welcomeContext: { ...json, optional: true }, locale: optionalText,
+} }] as const satisfies readonly HostIpcSchema[];
 
 export const BOT_PROFILES_IPC: readonly HostIpcEntry[] = [
   {
     channel: 'local-db:bots:list', access: 'read', contractVersion: 1,
     audience: ['local'], sender: 'trusted-app-renderer',
-    params: [{ type: 'object', optional: true, nullable: true, properties: {
-      lastReadAtByBotId: { type: 'record', values: json, optional: true },
-      welcomeContext: { ...json, optional: true }, locale: optionalText,
-    } }],
+    params: LIST_PARAMS,
     result: { type: 'array', items: PROFILE },
+  },
+  {
+    channel: 'local-db:bots:list:v2', access: 'read', contractVersion: 1,
+    audience: ['local'], sender: 'trusted-app-renderer',
+    params: LIST_PARAMS,
+    result: { type: 'array', items: PROFILE_V2 },
   },
   {
     channel: 'local-db:bots:workbench:follow-scopes', access: 'read', contractVersion: 1,

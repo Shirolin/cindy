@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
 const data = 'window.__uiPage.ctx.data';
@@ -8,6 +9,36 @@ const profiles = ['Cindy', 'Writer', 'Researcher', 'Designer', 'Translator', 'Re
   lastMessageAt: 600 - index, lastMessagePreview: 'Ready',
   sessions: [{ id: `chat-${index}`, kind: 'chat', role: 'canonical' }],
 }));
+
+const avatarStates = [
+  ['idle', '空闲', null],
+  ['running', '工作中', 'running'],
+  ['done', '已完成', 'completed'],
+  ['error', '出错', 'error'],
+  ['awaiting', '待确认', 'needs-interaction'],
+  ['unread', '未读', null],
+];
+
+function statusPackSvg(fill, stroke, pathData) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="34" r="18" fill="${fill}" stroke="${stroke}" stroke-width="2"/><circle cx="26" cy="31" r="2.5" fill="#fff"/><circle cx="38" cy="31" r="2.5" fill="#fff"/><path d="${pathData}" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
+const contrastAvatarPack = {
+  id: 'fixture-contrast-pack',
+  name: { en: 'Contrast Fixture Pack', 'zh-CN': '对比度测试头像包' },
+  packageSha256: 'b'.repeat(64),
+  defaultHue: 'violet',
+  states: {
+    idle: { stillUrl: statusPackSvg('#374151', '#111827', 'M26 40 Q32 43 38 40') },
+    running: { stillUrl: statusPackSvg('#c2410c', '#7c2d12', 'M25 40 L39 40') },
+    done: { stillUrl: statusPackSvg('#047857', '#064e3b', 'M24 38 L30 43 L40 33') },
+    error: { stillUrl: statusPackSvg('#b91c1c', '#7f1d1d', 'M26 42 Q32 37 38 42') },
+    awaiting: { stillUrl: statusPackSvg('#1d4ed8', '#1e3a8a', 'M28 40 L36 40') },
+    unread: { stillUrl: statusPackSvg('#6d28d9', '#4c1d95', 'M26 39 Q32 45 38 39') },
+  },
+  motion: { breathingOnRunning: true, donePop: true },
+};
 
 export default {
   name: 'teammates-section',
@@ -28,6 +59,21 @@ export default {
     'src/renderer/features/bots/BotDeleteDialog': 'export const BotDeleteDialog=()=>null;',
   },
   cases: {
+    'status-avatar-contrast': {
+      about: 'Guard the six pack status portraits against losing their visible edge on dark sidebar surfaces',
+      data: {
+        route: '/bots',
+        remoteBots: [],
+        avatarPack: contrastAvatarPack,
+        profiles: avatarStates.map(([id, name], index) => ({
+          ...profiles[1], id, name, lastMessageAt: 600 - index,
+          statusArtwork: { packId: contrastAvatarPack.id },
+          sessions: [{ id: `chat-${id}`, kind: 'chat', role: 'canonical' }],
+        })),
+        unread: { done: 1, unread: 1 },
+        activities: avatarStates.flatMap(([id, , phase]) => phase ? [[`chat-${id}`, { sessionId: `chat-${id}`, phase }]] : []),
+      },
+    },
     'startup-read-pending': {
       about: '#9706: initial read is pending; show loading instead of implying no buddies',
       data: { profiles: [], remoteBots: [], route: '/bots', loadState: 'pending' },
@@ -292,6 +338,39 @@ export default {
     },
   },
   async check(page, ui) {
+    if (ui.case === 'status-avatar-contrast') {
+      await page.getByRole('button', {
+        name: await ui.t('ccAgent.sidebar.showAllSessions', { count: avatarStates.length }),
+        exact: true,
+      }).click();
+      await ui.capture('six-states', { locator: page.locator('[data-sidebar-section="teammates"]') });
+      const tiles = [];
+      for (const [state] of avatarStates) {
+        const image = page.locator(`[data-sidebar-section="teammates"] img[data-bot-status-artwork="${state}"]:visible`);
+        await image.evaluate(node => node.decode());
+        tiles.push(await image.screenshot({ scale: 'css', animations: 'disabled' }));
+      }
+      const { width, height } = await sharp(tiles[0]).metadata();
+      const actual = await sharp({ create: { width: width * tiles.length, height, channels: 3, background: '#000' } })
+        .composite(tiles.map((input, index) => ({ input, left: width * index, top: 0 })))
+        .png().toBuffer();
+      const mode = await page.locator('html').evaluate(node => node.classList.contains('dark') ? 'dark' : 'light');
+      const baseline = fileURLToPath(new URL(`./status-avatars.${mode}.png`, import.meta.url));
+      const rgb = input => sharp(input).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+      const [observed, expected] = await Promise.all([rgb(actual), rgb(baseline)]);
+      assert.deepEqual(observed.info, expected.info, `${mode}: avatar snapshot dimensions`);
+      for (const [index, [state]] of avatarStates.entries()) {
+        let changed = 0;
+        for (let y = 0; y < height; y++) {
+          for (let x = 0; x < width; x++) {
+            const pixel = (y * observed.info.width + index * width + x) * 3;
+            if ([0, 1, 2].some(channel => Math.abs(observed.data[pixel + channel] - expected.data[pixel + channel]) > 24)) changed++;
+          }
+        }
+        assert.ok(changed <= width * height * 0.03, `${mode}/${state}: ${changed} pixels differ from the avatar snapshot`);
+      }
+      return;
+    }
     if (ui.case === 'startup-read-pending') {
       assert.equal(await page.getByRole('status').innerText(), await ui.t('ccAgent.common.loading'));
       assert.equal(await page.getByRole('status').isVisible(), true);

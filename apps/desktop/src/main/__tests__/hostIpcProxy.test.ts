@@ -238,6 +238,24 @@ describe('host IPC proxy', () => {
     expect(current.host.ipc[0]?.body.args).toEqual(args);
   });
 
+  it('negotiates local-db:bots:list:v2 on a new Host and falls back to v1 on an older Host', async () => {
+    const legacy = findHostIpcEntry('local-db:bots:list')!;
+    const extended = findHostIpcEntry('local-db:bots:list:v2')!;
+    const args = [{ locale: 'en' }];
+    const old = fakeHost();
+    old.host.offered.set(legacy.channel, hostIpcFingerprint(legacy));
+    await old.proxy().invoke(legacy, args);
+    expect(old.host.ipc[0]?.headers[HOST_IPC_CONTRACT_HEADER]).toBe(hostIpcFingerprint(legacy));
+    expect(old.host.ipc[0]?.body.args).toEqual(args);
+
+    const current = fakeHost();
+    current.host.offered.set(legacy.channel, hostIpcFingerprint(legacy));
+    current.host.offered.set(extended.channel, hostIpcFingerprint(extended));
+    await current.proxy().invoke(legacy, args);
+    expect(current.host.ipc[0]?.headers[HOST_IPC_CONTRACT_HEADER]).toBe(hostIpcFingerprint(extended));
+    expect(current.host.ipc[0]?.body.args).toEqual(args);
+  });
+
   it('sends the real edit form as clear keys on update and drops them on create', async () => {
     const { host, proxy } = fakeHost();
     const updateEntry = findHostIpcEntry('maker:schedule:update', HOST_IPC_ENTRIES)!;

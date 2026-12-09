@@ -18,7 +18,8 @@ describe('Bot avatar profile transaction', () => {
         current_version INTEGER NOT NULL,
         updated_at INTEGER NOT NULL,
         display_name TEXT NOT NULL DEFAULT 'Teammate',
-        avatar TEXT NOT NULL
+        avatar TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'active'
       );
       CREATE TABLE media_blobs (hash TEXT PRIMARY KEY);
       CREATE TABLE media_refs (
@@ -94,11 +95,85 @@ describe('Bot avatar profile transaction', () => {
     });
     expect(db.prepare('SELECT id FROM media_refs WHERE ref_id = ?').all('bot-1')).toEqual([]);
   });
+  it('swaps the whole status portrait set and its references in one transaction', () => {
+    db.exec("ALTER TABLE bot_profiles ADD COLUMN status_artwork TEXT NOT NULL DEFAULT ''");
+    db.prepare("INSERT INTO media_refs VALUES ('status-old', ?, 'bot-status-artwork', 'bot-1', 'user', 1)").run(HASH_A);
+    const next = JSON.stringify({ running: `cindy-media://blobs/${HASH_B}.png` });
+    update({
+      statusArtwork: next,
+      botStatusArtworkRefs: [{ id: 'status-new', hash: HASH_B, createdAt: 4 }],
+    });
+    expect(db.prepare("SELECT status_artwork FROM bot_profiles WHERE id = 'bot-1'").get()).toEqual({
+      status_artwork: next,
+    });
+    expect(db.prepare("SELECT id, ref_id FROM media_refs WHERE ref_kind = 'bot-status-artwork'").all()).toEqual([
+      { id: 'status-new', ref_id: 'bot-1' },
+    ]);
+    expect(db.prepare("SELECT id FROM media_refs WHERE ref_kind = 'bot-avatar'").all()).toEqual([
+      { id: 'old-ref' },
+    ]);
+  });
+
+  it('drops every status portrait reference when the set is emptied', () => {
+    db.exec("ALTER TABLE bot_profiles ADD COLUMN status_artwork TEXT NOT NULL DEFAULT ''");
+    db.prepare("INSERT INTO media_refs VALUES ('status-old', ?, 'bot-status-artwork', 'bot-1', 'user', 1)").run(HASH_A);
+    update({ statusArtwork: '', botStatusArtworkRefs: [] });
+    expect(db.prepare("SELECT status_artwork FROM bot_profiles WHERE id = 'bot-1'").get()).toEqual({
+      status_artwork: '',
+    });
+    expect(db.prepare("SELECT id FROM media_refs WHERE ref_kind = 'bot-status-artwork'").all()).toEqual([]);
+  });
+
+  it('rejects a concurrent status portrait write when expectedStatusArtwork does not match', () => {
+    db.exec("ALTER TABLE bot_profiles ADD COLUMN status_artwork TEXT NOT NULL DEFAULT ''");
+    const first = JSON.stringify({ idle: `cindy-media://blobs/${HASH_A}.png` });
+    const second = JSON.stringify({ running: `cindy-media://blobs/${HASH_B}.png` });
+    update({
+      statusArtwork: first,
+      expectedStatusArtwork: '',
+      botStatusArtworkRefs: [{ id: 'status-first', hash: HASH_A, createdAt: 4 }],
+    });
+    expect(() =>
+      update({
+        statusArtwork: second,
+        expectedStatusArtwork: '',
+        botStatusArtworkRefs: [{ id: 'status-stale', hash: HASH_B, createdAt: 5 }],
+      }),
+    ).toThrow('Buddy status artwork changed');
+    expect(db.prepare("SELECT status_artwork FROM bot_profiles WHERE id = 'bot-1'").get()).toEqual({
+      status_artwork: first,
+    });
+    expect(db.prepare("SELECT id, hash FROM media_refs WHERE ref_kind = 'bot-status-artwork'").all()).toEqual([
+      { id: 'status-first', hash: HASH_A },
+    ]);
+  });
+
+  it('rejects status artwork writes when the bot became archived or deleting before commit', () => {
+    db.exec("ALTER TABLE bot_profiles ADD COLUMN status_artwork TEXT NOT NULL DEFAULT ''");
+    for (const status of ['archived', 'deleting']) {
+      db.prepare("UPDATE bot_profiles SET status = ? WHERE id = 'bot-1'").run(status);
+      let caught: unknown;
+      try {
+        update({
+          statusArtwork: JSON.stringify({ idle: `cindy-media://blobs/${HASH_B}.png` }),
+          expectedStatusArtwork: '',
+          botStatusArtworkRefs: [{ id: `ref-${status}`, hash: HASH_B, createdAt: 6 }],
+        });
+      } catch (error) {
+        caught = error;
+      }
+      expect(caught).toMatchObject({ code: 'PRECONDITION_FAILED' });
+      expect(db.prepare("SELECT status_artwork FROM bot_profiles WHERE id = 'bot-1'").get()).toEqual({
+        status_artwork: '',
+      });
+      expect(db.prepare("SELECT id FROM media_refs WHERE ref_kind = 'bot-status-artwork'").all()).toEqual([]);
+    }
+  });
+
   it('creates the profile and image reference atomically, rolling both back on reference failure', () => {
     db.exec(`
       ALTER TABLE bot_profiles ADD COLUMN description TEXT;
       ALTER TABLE bot_profiles ADD COLUMN avatar_color TEXT;
-      ALTER TABLE bot_profiles ADD COLUMN status TEXT;
       ALTER TABLE bot_profiles ADD COLUMN canonical_session_id TEXT;
       ALTER TABLE bot_profiles ADD COLUMN created_at INTEGER;
       CREATE TABLE bot_profile_versions (id TEXT PRIMARY KEY, bot_id TEXT, version INTEGER, identity_source TEXT, capabilities_json TEXT, created_at INTEGER);

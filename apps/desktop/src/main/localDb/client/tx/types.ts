@@ -598,11 +598,14 @@ export interface BotsUpdateProfileArgs {
   status?: string;
   hiddenAt?: number | null;
   pinnedAt?: number | null;
-  identitySource: string;
-  capabilitiesJson: string;
-  profileContentChanged: boolean;
+  identitySource?: string;
+  capabilitiesJson?: string;
+  profileContentChanged?: boolean;
   expectedCurrentVersion: number;
   expectedAvatar?: string;
+  statusArtwork?: string;
+  expectedStatusArtwork?: string;
+  botStatusArtworkRefs?: Array<{ id: string; hash: string; createdAt: number }>;
   preserveUpdatedAt?: boolean;
   botAvatarRef?: { id: string; hash: string; createdAt: number };
   clearBotAvatarRefs?: boolean;

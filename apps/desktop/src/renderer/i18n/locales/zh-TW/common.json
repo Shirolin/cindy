@@ -15476,6 +15476,41 @@
       "metaSource": "來源",
       "metaWorkspace": "工作區",
       "metaGoal": "目標"
+    },
+    "statusArtwork": {
+      "title": "夥伴狀態頭像",
+      "description": "匯入 .cindy 頭像包，或為夥伴的六種狀態分別設定圖片。狀態變更時，側邊欄與對話區會自動換圖。",
+      "idle": "閒置",
+      "choose": "選擇圖片",
+      "replace": "更換圖片",
+      "clear": "恢復預設",
+      "failed": "未能儲存頭像",
+      "breathingTitle": "工作中頭像呼吸",
+      "breathingHint": "夥伴正在工作時，頭像會輕微明暗起伏。關閉後保持靜止。",
+      "enabledTitle": "啟用夥伴狀態頭像",
+      "enabledHint": "依夥伴狀態在側邊欄與對話區自動換圖。關閉後改回顯示夥伴一般頭像。",
+      "backgroundColorTitle": "背景顏色",
+      "backgroundColorHint": "用於透明狀態頭像與一般頭像的底色。",
+      "hue": {
+        "red": "紅色",
+        "orange": "橙色",
+        "amber": "琥珀色",
+        "green": "綠色",
+        "teal": "青色",
+        "blue": "藍色",
+        "violet": "紫色",
+        "pink": "粉色",
+        "graphite": "石墨灰"
+      },
+      "packTitle": "頭像包",
+      "packHint": "為六種狀態套用已安裝的 .cindy 頭像包；選「無」時使用一般頭像。",
+      "packNone": "無",
+      "importPack": "匯入頭像包",
+      "deletePack": "刪除頭像包",
+      "deletePackConfirmTitle": "刪除頭像包？",
+      "deletePackConfirmBody": "此操作會從這台電腦移除「{{name}}」，所有夥伴都將無法繼續使用；正在使用它的夥伴會改回一般頭像。",
+      "packImportFailed": "未能匯入頭像包",
+      "packImported": "已匯入頭像包「{{name}}」"
     }
   },
   "common": {
@@ -26629,7 +26664,9 @@
     "invalid": "此 Cindy 檔案無效或已損毀，請重新取得檔案",
     "failed": "無法匯入此檔案，請重試",
     "themeInstalled": "主題已加入清單，請在外觀設定中選擇",
-    "refreshFailed": "主題已載入，但清單無法重新整理，請在外觀設定中重新整理"
+    "refreshFailed": "主題已載入，但清單無法重新整理，請在外觀設定中重新整理",
+    "avatarPackInstalled": "頭像包「{{name}}」已加入清單，請在夥伴設定中選擇",
+    "avatarPackRefreshFailed": "頭像包已載入，但清單無法重新整理，請重新開啟夥伴設定查看"
   },
   "modelGroups": {
     "title": "智慧路由",

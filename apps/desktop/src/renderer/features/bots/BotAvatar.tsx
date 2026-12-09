@@ -1,11 +1,17 @@
-import { TEAMMATE_AVATAR } from '@cindy/maker-shared/teammate-status';
+import { TEAMMATE_AVATAR, type TeammateStatus } from '@cindy/maker-shared/teammate-status';
 import { rewriteToRemoteMediaOrigin } from '@/../shared/remoteMediaUrl';
 import { useEffect, useState } from 'react';
+
+import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useStatusAvatarBreathing } from '@/hooks/useStatusAvatarBreathing';
+import { useStatusAvatarEnabled } from '@/hooks/useStatusAvatarEnabled';
+import { useAppHidden, useStatusArtworkTransition } from './useStatusArtworkTransition';
 
 import cindyPresetAvatar from '@/assets/bot-presets/cindy.png';
 import dashPresetAvatar from '../../../../resources/legacy-teammate-avatars/dash.png';
 import liziPresetAvatar from '../../../../resources/legacy-teammate-avatars/lizi.png';
 import { cn } from '@/lib/utils';
+import type { InstalledAvatarPack } from '../../../shared/avatarPacks';
 import { isManagedBotAvatarUrl, isSingleBotAvatarGrapheme } from '../../../shared/botAvatarValue';
 import {
   BOT_AVATAR_HUES,
@@ -14,7 +20,9 @@ import {
   normalizeBotAvatarHue,
   type BotAvatarHue,
 } from '../../../shared/botAvatarHue';
+import { useAvatarPack } from './avatarPackStore';
 import { CINDY_AVATAR_SCHEME_PREFIX, isCindyAvatarSentinel } from './botAvatarIdentity';
+import type { BotStatusArtwork } from '../../../shared/botStatusArtwork';
 import { useCachedCompanionAvatar, type CompanionAvatarSource } from './companionAvatarCache';
 
 export { CINDY_AVATAR_SCHEME_PREFIX, isCindyAvatarSentinel };
@@ -39,6 +47,14 @@ const BUNDLED_AVATAR_BY_SENTINEL: Readonly<Record<string, string>> = {
 };
 
 const GLYPH_FONT_SIZE = 'clamp(10px, 1em, 55cqmin)';
+
+function isPackStatusUrl(pack: InstalledAvatarPack | null, src: string): boolean {
+  if (!pack) return false;
+  for (const entry of Object.values(pack.states)) {
+    if (entry?.stillUrl === src || entry?.animatedUrl === src) return true;
+  }
+  return false;
+}
 
 const SIZE_CLASSES = {
   xs: 'h-5 w-5 text-11',
@@ -66,12 +82,21 @@ export function botAvatarHueToken(value: string | null | undefined): string {
 }
 
 export interface BotAvatarProps {
-  bot: { avatarUrl?: string | null; deviceId?: string; name: string; avatar?: string | null; avatarColor?: string | null };
+  bot: {
+    avatarUrl?: string | null;
+    deviceId?: string;
+    name: string;
+    avatar?: string | null;
+    avatarColor?: string | null;
+    statusArtwork?: BotStatusArtwork | null;
+  };
   size?: BotAvatarSize;
   className?: string;
+  status?: TeammateStatus;
+  animated?: boolean;
 }
 
-export function BotAvatar({ bot, size = 'md', className }: BotAvatarProps) {
+export function BotAvatar({ bot, size = 'md', className, status, animated = true }: BotAvatarProps) {
   const emoji = (bot.avatar ?? '').trim();
   const bundledArtwork = BUNDLED_AVATAR_BY_SENTINEL[emoji.toLowerCase()] ?? null;
   const publicArtwork = [bot.avatarUrl, emoji].find((value) => value?.startsWith('https://')) ?? null;
@@ -83,24 +108,104 @@ export function BotAvatar({ bot, size = 'md', className }: BotAvatarProps) {
   const waiting = cached === undefined;
   const candidates = waiting ? [] : [...new Set([cached, original].filter((value): value is string => !!value))];
   const candidateKey = candidates.join('\n');
+  const statusAvatarEnabled = useStatusAvatarEnabled();
+  const effectiveStatus = statusAvatarEnabled ? status : undefined;
+  const boundPack = useAvatarPack(effectiveStatus ? bot.statusArtwork?.packId : null);
+  const ownStatusArtwork = effectiveStatus ? bot.statusArtwork?.[effectiveStatus] ?? null : null;
+  const reducedMotion = useReducedMotion();
+  const appHidden = useAppHidden();
+  const still = !animated || reducedMotion || appHidden;
+  const playAnimated = !still;
+  const packEntry = effectiveStatus ? boundPack?.states[effectiveStatus] ?? null : null;
+  const packPreferred = packEntry
+    ? playAnimated && packEntry.animatedUrl
+      ? packEntry.animatedUrl
+      : packEntry.stillUrl
+    : null;
+  const packFallback = packEntry && packPreferred !== packEntry.stillUrl ? packEntry.stillUrl : null;
+  const statusCandidates = effectiveStatus
+    ? [
+        ...new Set(
+          [
+            ownStatusArtwork
+              ? rewriteToRemoteMediaOrigin(
+                  ownStatusArtwork,
+                  bot.deviceId ? { kind: 'device', deviceId: bot.deviceId } : undefined,
+                )
+              : null,
+            packPreferred,
+            packFallback,
+          ].filter((value): value is string => !!value),
+        ),
+      ]
+    : [];
+  const statusCandidateKey = statusCandidates.join('\n');
   const [failed, setFailed] = useState<readonly string[]>([]);
-  useEffect(() => setFailed([]), [candidateKey]);
+  useEffect(() => setFailed([]), [candidateKey, statusCandidateKey, effectiveStatus]);
   const visibleArtwork = candidates.find((candidate) => !failed.includes(candidate)) ?? null;
   const glyph = !visibleArtwork && isSingleBotAvatarGrapheme(emoji) ? emoji : '';
   const fallbackInitial = botAvatarInitial(bot.name);
   const initial = waiting ? '' : fallbackInitial;
+  const statusArtwork = statusCandidates.find((candidate) => !failed.includes(candidate)) ?? null;
+
+  const breathingEnabled = useStatusAvatarBreathing();
+  const allowDonePop = animated && !still && boundPack?.motion?.donePop !== false;
+  const {
+    layers: artworkLayers,
+    enteringLoaded,
+    markEnteringLoaded,
+    enteringLayerRef: enteringLayer,
+    rootRef: root,
+    popping,
+  } = useStatusArtworkTransition(statusArtwork, effectiveStatus, still, allowDonePop, failed);
+  const showBreathing =
+    artworkLayers.length > 0 &&
+    animated &&
+    effectiveStatus === 'running' &&
+    breathingEnabled &&
+    boundPack?.motion?.breathingOnRunning !== false;
   return (
     <span
+      ref={root}
       aria-hidden
       className={cn(
-        'inline-flex shrink-0 select-none items-center justify-center overflow-hidden rounded-full',
+        'relative inline-flex shrink-0 select-none items-center justify-center overflow-hidden rounded-full',
         SIZE_CLASSES[size],
+        showBreathing && 'status-artwork-breathing',
+        popping && 'status-artwork-done-pop',
         className,
       )}
       style={{ backgroundColor: botAvatarHueToken(bot.avatarColor), containerType: 'size',
         ...((size === 'row' || size === 'strip') ? { width: TEAMMATE_AVATAR[size], height: TEAMMATE_AVATAR[size] } : {}) }}
     >
-      {visibleArtwork ? (
+      {artworkLayers.length > 0 ? (
+        <span className="absolute inset-0">
+          {artworkLayers.map((layer) => (
+            <img
+              key={layer.src}
+              ref={layer.entering ? enteringLayer : undefined}
+              referrerPolicy="no-referrer"
+              src={layer.src}
+              alt=""
+              draggable={false}
+              onError={() =>
+                setFailed((previous) =>
+                  previous.includes(layer.src) ? previous : [...previous, layer.src],
+                )
+              }
+              onLoad={layer.entering ? markEnteringLoaded : undefined}
+              data-bot-status-artwork={layer.current ? effectiveStatus : undefined}
+              className={cn(
+                'pointer-events-none absolute inset-0 h-full w-full select-none rounded-full object-cover',
+                layer.entering && (enteringLoaded ? 'status-artwork-in' : 'opacity-0'),
+                effectiveStatus &&
+                  isPackStatusUrl(boundPack, layer.src) &&
+                  'outline outline-1 -outline-offset-1 outline-[color-mix(in_srgb,var(--text-primary)_48%,transparent)]',
+              )}
+            />
+          ))}
+        </span>
+      ) : visibleArtwork ? (
         <img
           referrerPolicy="no-referrer"
           src={visibleArtwork}

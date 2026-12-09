@@ -15537,6 +15537,41 @@
       "metaWorkspace": "Ruang kerja",
       "metaGoal": "Tujuan",
       "summaryDone_one": "{{count}} selesai"
+    },
+    "statusArtwork": {
+      "title": "Avatar status rekan",
+      "description": "Impor paket avatar .cindy atau atur gambar untuk enam status rekan kamu. Bilah sisi dan obrolan otomatis mengganti avatar saat status berubah.",
+      "idle": "Siaga",
+      "choose": "Pilih gambar",
+      "replace": "Ganti gambar",
+      "clear": "Gunakan bawaan",
+      "failed": "Gagal menyimpan avatar",
+      "breathingTitle": "Efek bernapas saat bekerja",
+      "breathingHint": "Avatar sedikit meredup dan terang saat rekan bekerja. Matikan agar tetap diam.",
+      "enabledTitle": "Tampilkan avatar status",
+      "enabledHint": "Ganti avatar di bilah sisi dan obrolan sesuai status. Matikan untuk menampilkan avatar biasa.",
+      "backgroundColorTitle": "Warna latar belakang",
+      "backgroundColorHint": "Digunakan di balik avatar status transparan dan avatar biasa.",
+      "hue": {
+        "red": "Merah",
+        "orange": "Oranye",
+        "amber": "Amber",
+        "green": "Hijau",
+        "teal": "Teal",
+        "blue": "Biru",
+        "violet": "Ungu",
+        "pink": "Merah muda",
+        "graphite": "Grafit"
+      },
+      "packTitle": "Paket avatar",
+      "packHint": "Terapkan paket avatar .cindy terpasang untuk enam status, atau pilih Tidak ada untuk avatar biasa.",
+      "packNone": "Tidak ada",
+      "importPack": "Impor .cindy",
+      "deletePack": "Hapus paket avatar",
+      "deletePackConfirmTitle": "Hapus paket avatar?",
+      "deletePackConfirmBody": "Ini menghapus “{{name}}” dari komputer ini untuk semua rekan. Rekan yang memakainya akan kembali ke avatar biasa.",
+      "packImportFailed": "Gagal mengimpor paket avatar",
+      "packImported": "Paket avatar “{{name}}” berhasil diimpor"
     }
   },
   "common": {
@@ -26746,7 +26781,9 @@
     "invalid": "Berkas Cindy ini tidak valid atau rusak. Ambil lagi berkasnya.",
     "failed": "Berkas ini gagal diimpor. Coba lagi.",
     "themeInstalled": "Tema sudah ditambahkan ke daftar. Pilih di pengaturan Tampilan.",
-    "refreshFailed": "Tema sudah terpasang, tetapi daftarnya gagal dimuat ulang. Muat ulang di pengaturan Tampilan."
+    "refreshFailed": "Tema sudah terpasang, tetapi daftarnya gagal dimuat ulang. Muat ulang di pengaturan Tampilan.",
+    "avatarPackInstalled": "Paket avatar “{{name}}” ditambahkan. Pilih di pengaturan rekan.",
+    "avatarPackRefreshFailed": "Paket avatar sudah terpasang, tetapi daftarnya gagal dimuat ulang. Buka ulang pengaturan rekan."
   },
   "modelGroups": {
     "title": "Grup model",

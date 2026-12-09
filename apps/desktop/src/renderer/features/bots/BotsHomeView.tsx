@@ -48,6 +48,7 @@ import { capabilitiesWithModelChain, createBuddyModelSaveQueue, displayedModelCh
 import { BotRosterView } from './BotRosterView';
 import { BotAvatar } from './BotAvatar';
 import { BotBasicProfileFields } from './BotBasicProfileFields';
+import { BotStatusArtworkFields } from './BotStatusArtworkFields';
 import { normalizeBotName } from '../../../shared/botCreation';
 import {
   botEntryTarget,
@@ -639,6 +640,25 @@ export function BotSettings({
               autosave.onEdit(kind);
             }}
           />
+          {!invitationPending && target.profile.setStatusArtwork ? (
+            <BotStatusArtworkFields
+              bot={bot}
+              avatarColor={avatarColor}
+              disabled={!target.online}
+              onAvatarColorChange={(hue) => {
+                setAvatarColor(hue);
+                autosave.onEdit('instant');
+              }}
+              onSet={(status, input) =>
+                target.profile.setStatusArtwork!(bot.id, status, input).then(() => undefined)
+              }
+              onSetPack={
+                target.profile.setStatusArtworkPack
+                  ? (packId) => target.profile.setStatusArtworkPack!(bot.id, packId).then(() => undefined)
+                  : undefined
+              }
+            />
+          ) : null}
           {bot.invitation?.avatarSkipped ? (
             <p className="text-12 text-[var(--text-tertiary)]">
               {t('bots.invitation.avatarSkipped')}

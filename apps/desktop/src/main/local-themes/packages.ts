@@ -134,6 +134,7 @@ export function readPackagedThemesSync(themesDir: string): PackagedThemeEntry[] 
       const manifestBytes = readBoundedFileNoFollowSync(packageFilePath(dir, CINDY_PACKAGE_MANIFEST), CINDY_MANIFEST_MAX_BYTES, { containWithin: dir });
       if (!manifestBytes) throw new CindyFileError('invalid');
       const manifest = parseCindyPackageManifest(JSON.parse(manifestBytes.toString('utf8')));
+      if (manifest.type !== 'theme') throw new CindyFileError('invalid');
       const themes = references.map(ref => {
         if (!manifest.themes.includes(ref.themePath)) throw new CindyFileError('invalid');
         const bytes = readBoundedFileNoFollowSync(packageFilePath(dir, ref.themePath), THEME_MAX_BYTES, { containWithin: dir });
@@ -286,6 +287,7 @@ export async function readThemePackageResource(themesDir: string, id: string, re
   const manifestBytes = readBoundedFileNoFollowSync(packageFilePath(dir, CINDY_PACKAGE_MANIFEST), CINDY_MANIFEST_MAX_BYTES, { containWithin: dir });
   if (!manifestBytes) throw new CindyFileError('invalid');
   const manifest = parseCindyPackageManifest(JSON.parse(manifestBytes.toString('utf8')));
+  if (manifest.type !== 'theme') throw new CindyFileError('invalid');
   const resource = manifest.resources?.find(entry => `asset:${entry.id}` === reference);
   if (!resource) throw new CindyFileError('invalid');
   const bytes = await readBoundedFileNoFollow(packageFilePath(dir, resource.path), APPEARANCE_RESOURCE_MAX_BYTES[resource.kind], { containWithin: dir });

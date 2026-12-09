@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ChatMessage } from '@/lib/makerChatStore';
 import { groupWorkRuns, type MessageRenderItem, type ToolSegmentRenderItem, type RenderItem } from '@/components/chat/messageWorkGroups';
 import { readBotGroupProcessMessages, projectBotGroupProcess, type BotGroupProcessMessage } from '@cindy/maker-shared/botGroupChat';
-import { botProcessItems, botTimeGroupRows, botTurnContinuations, botUnreadBoundaryItemKey, latestSettledAssistantMs, simplifyBotRenderItems, tailReplyClientIds } from '../botConversationPresentation';
+import { botProcessItems, botTimeGroupRows, botTurnContinuations, botUnreadBoundaryItemKey, latestBotAvatarItemKey, latestSettledAssistantMs, simplifyBotRenderItems, tailReplyClientIds } from '../botConversationPresentation';
 import { collectBotMessageTimeGroups, findFirstUnreadBotReplyClientId } from '../botConversationTimeline';
 
 const message = (id: string, role: ChatMessage['role'], content = id,
@@ -770,5 +770,72 @@ describe('companion closing reply and read position', () => {
     const withoutResume = rows.filter(item => item.key !== 'msg-resume');
     expect(proseIds(projectBot(withoutResume, messages.filter(m => m.clientId !== 'resume'))))
       .toEqual(['progress', 'final']);
+  });
+});
+
+describe('latestBotAvatarItemKey', () => {
+  const at = (minute: number) => new Date(Date.UTC(2026, 11, 1, 9, minute)).toISOString();
+
+  it('selects the work_group head when a trailing turn has process + continuation reply', () => {
+    const items: RenderItem[] = [
+      message('u1', 'user', 'Check status', { createdAt: at(0) }),
+      {
+        type: 'work_group',
+        key: 'wg-1',
+        isStreaming: false,
+        startedAtMs: Date.parse(at(1)),
+        durationMs: 1_000,
+        children: [tool('t1')],
+      },
+      message('r1', 'assistant', 'All green', { turnCompleted: true, createdAt: at(2) }),
+    ];
+    const continuations = botTurnContinuations(items);
+    expect(continuations.has('msg-r1')).toBe(true);
+    expect(latestBotAvatarItemKey(items, continuations)).toBe('wg-1');
+  });
+
+  it('returns null when a user message sits at the tail so the previous turn never animates', () => {
+    const items: RenderItem[] = [
+      message('u1', 'user', 'First', { createdAt: at(0) }),
+      message('r1', 'assistant', 'Done', { turnCompleted: true, createdAt: at(1) }),
+      message('u2', 'user', 'Second', { createdAt: at(2) }),
+    ];
+    expect(latestBotAvatarItemKey(items, botTurnContinuations(items))).toBeNull();
+  });
+
+  it('selects only the latest turn head when multiple turns exist', () => {
+    const items: RenderItem[] = [
+      message('u1', 'user', 'First', { createdAt: at(0) }),
+      message('r1', 'assistant', 'First reply', { turnCompleted: true, createdAt: at(1) }),
+      message('u2', 'user', 'Second', { createdAt: at(2) }),
+      message('r2', 'assistant', 'Second reply', { createdAt: at(3) }),
+    ];
+    expect(latestBotAvatarItemKey(items, botTurnContinuations(items))).toBe('msg-r2');
+  });
+
+  it('ignores non-avatar system cards both after a reply and when alone after a user message', () => {
+    const taskCard = message('card-1', 'assistant', '', {
+      systemCardType: 'bot-session-task',
+      createdAt: at(2),
+    });
+    const resultCard = message('card-2', 'assistant', '', {
+      systemCardType: 'bot-session-task-result',
+      createdAt: at(3),
+    });
+    const afterReply: RenderItem[] = [
+      message('u1', 'user', 'Run task', { createdAt: at(0) }),
+      message('r1', 'assistant', 'Started it', { createdAt: at(1) }),
+      taskCard,
+      resultCard,
+    ];
+    expect(latestBotAvatarItemKey(afterReply, botTurnContinuations(afterReply))).toBe('msg-r1');
+
+    const cardOnlyAfterUser: RenderItem[] = [
+      message('u1', 'user', 'Run task', { createdAt: at(0) }),
+      message('r1', 'assistant', 'Done', { turnCompleted: true, createdAt: at(1) }),
+      message('u2', 'user', 'Another', { createdAt: at(2) }),
+      message('card-3', 'assistant', '', { systemCardType: 'bot-direct-message', createdAt: at(3) }),
+    ];
+    expect(latestBotAvatarItemKey(cardOnlyAfterUser, botTurnContinuations(cardOnlyAfterUser))).toBeNull();
   });
 });

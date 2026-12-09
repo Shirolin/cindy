@@ -15698,6 +15698,41 @@
       "metaSource": "Source",
       "metaWorkspace": "Espace",
       "metaGoal": "Objectif"
+    },
+    "statusArtwork": {
+      "title": "Avatars selon l’état de l’ami",
+      "description": "Importez un pack d’avatars .cindy ou choisissez une image pour chacun des six états de votre ami. Dans la barre latérale et le chat, l’avatar change automatiquement selon son état.",
+      "idle": "Au repos",
+      "choose": "Choisir une image",
+      "replace": "Changer l’image",
+      "clear": "Rétablir l’image par défaut",
+      "failed": "Impossible d’enregistrer l’avatar",
+      "breathingTitle": "Respiration de l’avatar en cours de travail",
+      "breathingHint": "L’avatar s’estompe doucement pendant que votre ami travaille. Désactivez pour le garder immobile.",
+      "enabledTitle": "Afficher les avatars d’état",
+      "enabledHint": "Change l’avatar dans la barre latérale et le chat selon l’état. Désactivez pour afficher l’avatar habituel.",
+      "backgroundColorTitle": "Couleur de fond",
+      "backgroundColorHint": "Utilisée derrière les avatars d’état transparents et l’avatar habituel.",
+      "hue": {
+        "red": "Rouge",
+        "orange": "Orange",
+        "amber": "Ambre",
+        "green": "Vert",
+        "teal": "Sarcelle",
+        "blue": "Bleu",
+        "violet": "Violet",
+        "pink": "Rose",
+        "graphite": "Graphite"
+      },
+      "packTitle": "Pack d’avatars",
+      "packHint": "Appliquez un pack .cindy installé aux six états ou choisissez Aucun pour afficher l’avatar habituel.",
+      "packNone": "Aucun",
+      "importPack": "Importer .cindy",
+      "deletePack": "Supprimer le pack d’avatars",
+      "deletePackConfirmTitle": "Supprimer le pack d’avatars ?",
+      "deletePackConfirmBody": "Cela supprime « {{name}} » de cet ordinateur pour tous les amis. Chaque ami qui l’utilise reviendra à son avatar habituel.",
+      "packImportFailed": "Impossible d’importer le pack d’avatars",
+      "packImported": "Pack d’avatars « {{name}} » importé"
     }
   },
   "common": {
@@ -27099,7 +27134,9 @@
     "invalid": "Ce fichier Cindy est invalide ou endommagé. Obtiens une nouvelle copie.",
     "failed": "Impossible d’importer ce fichier. Réessaie.",
     "themeInstalled": "Thème ajouté. Sélectionne-le dans les paramètres d’apparence.",
-    "refreshFailed": "Le thème est installé, mais la liste n’a pas pu être actualisée. Actualise-la dans les paramètres d’apparence."
+    "refreshFailed": "Le thème est installé, mais la liste n’a pas pu être actualisée. Actualise-la dans les paramètres d’apparence.",
+    "avatarPackInstalled": "Pack d’avatars « {{name}} » ajouté. Sélectionne-le dans les paramètres de l’ami.",
+    "avatarPackRefreshFailed": "Le pack d’avatars est installé, mais la liste n’a pas pu être actualisée. Rouvre les paramètres de l’ami."
   },
   "modelGroups": {
     "title": "Routage intelligent",

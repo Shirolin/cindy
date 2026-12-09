@@ -24,6 +24,7 @@ export function buildRangedMediaResponse(params: {
         'Content-Range': `bytes */${totalSize}`,
         'Accept-Ranges': 'bytes',
         'Cache-Control': cacheControl,
+        'X-Content-Type-Options': 'nosniff',
       },
     });
   }
@@ -38,6 +39,7 @@ export function buildRangedMediaResponse(params: {
         'Content-Range': `bytes ${range.start}-${range.end}/${totalSize}`,
         'Accept-Ranges': 'bytes',
         'Cache-Control': cacheControl,
+        'X-Content-Type-Options': 'nosniff',
       },
     });
   }
@@ -49,6 +51,7 @@ export function buildRangedMediaResponse(params: {
       'Content-Length': String(totalSize),
       'Accept-Ranges': 'bytes',
       'Cache-Control': cacheControl,
+      'X-Content-Type-Options': 'nosniff',
     },
   });
 }
@@ -68,6 +71,7 @@ export async function buildRangedFileResponse(params: {
       'Content-Type': mimeType,
       'Accept-Ranges': 'bytes',
       'Cache-Control': cacheControl,
+      'X-Content-Type-Options': 'nosniff',
     };
     if (range?.kind === 'unsatisfiable') {
       await file.close();

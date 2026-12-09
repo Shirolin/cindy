@@ -6,7 +6,12 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { eq } from 'drizzle-orm';
-import { findHostIpcEntry } from '@cindy/maker-shared/host-ipc-registry';
+import {
+  HOST_INSTANCE_HEADER,
+  HOST_IPC_CONTRACT_HEADER,
+  findHostIpcEntry,
+  hostIpcFingerprint,
+} from '@cindy/maker-shared/host-ipc-registry';
 import { configureAppDataDir, configureUserDataDir } from '../../../desktop/src/main/userDataPath.ts';
 import { getActiveDataOwnerPushStamp, ownerScopedUserDataPath } from '../../../desktop/src/main/appSessionState.ts';
 import { createHostIpcProxy } from '../../../desktop/src/main/host-ipc-proxy.ts';
@@ -27,6 +32,7 @@ import { createHostIpcBindings } from './index.ts';
 
 const OWNER = 'bot-roster-owner';
 const LIST = 'local-db:bots:list';
+const LIST_V2 = 'local-db:bots:list:v2';
 const SCOPES = 'local-db:bots:workbench:follow-scopes';
 const READ = 'local-db:bots:read-state:get';
 const UPDATE = 'local-db:bots:read-state:update';
@@ -90,8 +96,9 @@ async function fixture(t) {
     server.closeAllConnections();
     await new Promise(resolve => server.close(resolve));
   });
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
   const proxy = createHostIpcProxy({
-    baseUrl: `http://127.0.0.1:${server.address().port}`, token: TOKEN, instanceId: INSTANCE,
+    baseUrl, token: TOKEN, instanceId: INSTANCE,
     readOwner: getAuthState, applyAuthState() {},
     async fetch(input, options) {
       const response = await fetch(input, options);
@@ -119,6 +126,20 @@ async function fixture(t) {
       setCurrentDbClient(client, 'next-bot-roster-owner');
     },
     invoke: (channel, ...args) => proxy.invoke(findHostIpcEntry(channel), args),
+    invokeRaw: async (channel, args = []) => {
+      const entry = findHostIpcEntry(channel);
+      const response = await fetch(`${baseUrl}/api/ipc/${encodeURIComponent(entry.channel)}`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${TOKEN}`,
+          [HOST_INSTANCE_HEADER]: INSTANCE,
+          [HOST_IPC_CONTRACT_HEADER]: hostIpcFingerprint(entry),
+        },
+        body: JSON.stringify({ args, owner: getActiveDataOwnerPushStamp() }),
+      });
+      return { status: response.status, body: await response.json() };
+    },
     assertShape: () => assert.deepEqual(events.filter(event => event.outcome === 'result_mismatch'), []),
   };
 }
@@ -175,7 +196,13 @@ test('held directory reads keep profiles and join 5B acknowledgement without rep
   const h = await fixture(t);
   for (const id of ['canonical-task', 'legacy-mirror']) await addTask(h, id);
   const legacyAvatar = 'cindy://avatar/preset/lizi';
-  await addProfile(h, 'cin', { pinnedAt: 2, canonicalSessionId: 'legacy-mirror', avatar: legacyAvatar });
+  const managedStatusIdle = `cindy-media://blobs/${'a'.repeat(64)}.png`;
+  await addProfile(h, 'cin', {
+    pinnedAt: 2,
+    canonicalSessionId: 'legacy-mirror',
+    avatar: legacyAvatar,
+    statusArtwork: JSON.stringify({ idle: managedStatusIdle, packId: 'pixel-cat', unknown: 'https://example.invalid/x.png' }),
+  });
   await addProfile(h, 'hidden-buddy', { hiddenAt: 3, status: 'archived' });
   await h.db.insert(botProfileVersions).values({
     id: 'version-cin', botId: 'cin', version: 1, identitySource: 'An existing identity', createdAt: 1,
@@ -208,6 +235,14 @@ test('held directory reads keep profiles and join 5B acknowledgement without rep
   assert.equal(current.unreadCount, 2, 'a later Host seed does not hide the first reply');
   assert.equal(current.pinnedAt, 2);
   assert.equal(current.avatar, legacyAvatar);
+  assert.deepEqual(current.statusArtwork, { idle: managedStatusIdle, packId: 'pixel-cat' });
+  const legacyReply = await h.invokeRaw(LIST, [{ lastReadAtByBotId: { cin: 900 }, welcomeContext: { timeZone: 'UTC' }, locale: 'en' }]);
+  assert.equal(legacyReply.status, 200);
+  const legacyCurrent = legacyReply.body.result.find(row => row.id === 'cin');
+  assert.equal(Object.hasOwn(legacyCurrent, 'statusArtwork'), false);
+  const v2Reply = await h.invokeRaw(LIST_V2, [{ lastReadAtByBotId: { cin: 900 }, welcomeContext: { timeZone: 'UTC' }, locale: 'en' }]);
+  assert.equal(v2Reply.status, 200);
+  assert.deepEqual(v2Reply.body.result.find(row => row.id === 'cin').statusArtwork, { idle: managedStatusIdle, packId: 'pixel-cat' });
   assert.equal(current.sessions[0].runtimeSnapshot.status, 'applied');
   assert.deepEqual(current.invitation, { stage: 'welcome', avatarRequested: false });
   assert.equal(profiles.find(row => row.id === 'hidden-buddy').hiddenAt, 3);

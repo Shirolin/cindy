@@ -135,6 +135,7 @@ export function GlobalDropImportListener({
     const onDragOver = (e: DragEvent) => {
       if (e.defaultPrevented) return;
       e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
     };
     const onDrop = (e: DragEvent) => {
       if (e.defaultPrevented) return;
@@ -181,7 +182,7 @@ export function GlobalDropImportListener({
     <>
       {dragHint && (
         <div
-          className="pointer-events-none fixed inset-0 z-[100] flex items-center justify-center animate-fade-in"
+          className="pointer-events-none fixed inset-0 z-modal-nested flex items-center justify-center animate-fade-in"
           style={{
             backgroundColor: 'var(--drop-overlay-bg)',
             border: '2px dashed var(--drop-overlay-border)',

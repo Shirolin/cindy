@@ -13,6 +13,8 @@ import { onPatch } from '@/lib/sessionsBus';
 import { isDataOwnerPushCurrent } from '@/contexts/dataOwnerGeneration';
 import {
   chooseBotAvatar,
+  setBotStatusArtwork,
+  setBotStatusArtworkPack,
   getEffectiveBotModelChain,
   retryBotInvitation,
   runBotLifecycleAction,
@@ -128,6 +130,8 @@ export const localBotSettingsTarget: BotSettingsTarget = {
   profile: {
     update: (...args) => updateBotProfile(...args),
     chooseAvatar: (...args) => chooseBotAvatar(...args),
+    setStatusArtwork: (...args) => setBotStatusArtwork(...args),
+    setStatusArtworkPack: (...args) => setBotStatusArtworkPack(...args),
     retryInvitation: (...args) => retryBotInvitation(...args),
   },
   lifecycle: { run: (request) => runBotLifecycleAction(request) },

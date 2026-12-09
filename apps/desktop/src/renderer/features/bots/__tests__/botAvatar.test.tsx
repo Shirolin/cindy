@@ -8,6 +8,8 @@ function vi_mock_react_i18next() {
   return undefined;
 }
 
+import type { InstalledAvatarPack } from '../../../../shared/avatarPacks';
+import { resetAvatarPackStoreForTests } from '../avatarPackStore';
 import {
   BOT_AVATAR_HUES,
   BotAvatar,
@@ -18,10 +20,16 @@ import {
   normalizeBotAvatarHue,
 } from '../BotAvatar';
 import { resetCompanionAvatarCacheForTests } from '../companionAvatarCache';
+import { setStatusAvatarBreathing } from '@/hooks/useStatusAvatarBreathing';
+import { setStatusAvatarEnabled } from '@/hooks/useStatusAvatarEnabled';
 
 afterEach(() => {
   cleanup();
   resetCompanionAvatarCacheForTests();
+  resetAvatarPackStoreForTests();
+  setStatusAvatarBreathing(true);
+  setStatusAvatarEnabled(true);
+  document.documentElement.removeAttribute('data-app-hidden');
   delete (window as { electronAPI?: unknown }).electronAPI;
 });
 
@@ -257,5 +265,349 @@ describe('Local copies of avatars held elsewhere', () => {
     const resolve = install(async () => copy);
     render(<BotAvatar bot={{ name: 'Miao', avatar: managed, deviceId: 'laptop', avatarColor: 'violet' }} />);
     await vi.waitFor(() => expect(resolve).toHaveBeenCalledWith({ avatar: managed, deviceId: 'laptop' }));
+  });
+});
+
+describe('Bot avatar status portraits', () => {
+  const STATUSES = ['idle', 'running', 'done', 'error', 'awaiting', 'unread'] as const;
+  const PACK_SHA = '1'.repeat(64);
+  const makePack = (overrides: Partial<InstalledAvatarPack> = {}): InstalledAvatarPack => ({
+    id: 'black-cat-buddy',
+    name: { en: 'Black Cat Buddy', 'zh-CN': '小黑猫伙伴' },
+    packageSha256: PACK_SHA,
+    defaultHue: 'violet',
+    states: {
+      idle: {
+        stillUrl: `cindy-media://avatar-packs/${PACK_SHA}/stills/idle.png`,
+        animatedUrl: `cindy-media://avatar-packs/${PACK_SHA}/animations/idle.webp`,
+      },
+      running: {
+        stillUrl: `cindy-media://avatar-packs/${PACK_SHA}/stills/running.png`,
+        animatedUrl: `cindy-media://avatar-packs/${PACK_SHA}/animations/running.webp`,
+      },
+      done: {
+        stillUrl: `cindy-media://avatar-packs/${PACK_SHA}/stills/done.png`,
+        animatedUrl: `cindy-media://avatar-packs/${PACK_SHA}/animations/done.webp`,
+      },
+      error: {
+        stillUrl: `cindy-media://avatar-packs/${PACK_SHA}/stills/error.png`,
+        animatedUrl: `cindy-media://avatar-packs/${PACK_SHA}/animations/error.webp`,
+      },
+      awaiting: {
+        stillUrl: `cindy-media://avatar-packs/${PACK_SHA}/stills/awaiting.png`,
+        animatedUrl: `cindy-media://avatar-packs/${PACK_SHA}/animations/awaiting.webp`,
+      },
+      unread: {
+        stillUrl: `cindy-media://avatar-packs/${PACK_SHA}/stills/unread.png`,
+        animatedUrl: `cindy-media://avatar-packs/${PACK_SHA}/animations/unread.webp`,
+      },
+    },
+    motion: { breathingOnRunning: true, donePop: true },
+    ...overrides,
+  });
+
+  const packedBot = (overrides: Partial<Parameters<typeof BotAvatar>[0]['bot']> = {}) => ({
+    name: 'Miao',
+    avatar: '🤖',
+    avatarColor: 'violet',
+    statusArtwork: { packId: 'black-cat-buddy' },
+    ...overrides,
+  });
+
+  it('falls back cleanly to the ordinary avatar when no pack or custom status image is configured', () => {
+    for (const status of STATUSES) {
+      const { container, unmount } = render(
+        <BotAvatar bot={{ name: 'Miao', avatar: '🦊', avatarColor: 'violet' }} status={status} />,
+      );
+      expect(container.querySelector('[data-bot-status-artwork]')).toBeNull();
+      expect(container.firstElementChild?.className).not.toContain('status-artwork-breathing');
+      expect(container.textContent).toBe('🦊');
+      unmount();
+    }
+  });
+
+  it('paints a bound avatar pack portrait with subtle inset ring for every status', () => {
+    resetAvatarPackStoreForTests([makePack()]);
+    for (const status of STATUSES) {
+      const { container, unmount } = render(<BotAvatar bot={packedBot()} status={status} />);
+      const img = container.querySelector('img');
+      expect(img?.getAttribute('data-bot-status-artwork')).toBe(status);
+      expect(img?.getAttribute('src')).toBe(`cindy-media://avatar-packs/${PACK_SHA}/animations/${status}.webp`);
+      expect(img?.className).toContain('outline-1');
+      unmount();
+    }
+  });
+
+  it('loads packs reactively via window.electronAPI.avatarPacks and updates on onChanged', async () => {
+    const pack = makePack();
+    let onChangedCb: ((packs: InstalledAvatarPack[]) => void) | undefined;
+    Object.defineProperty(window, 'electronAPI', {
+      configurable: true,
+      writable: true,
+      value: {
+        avatarPacks: {
+          list: vi.fn(async () => [pack]),
+          import: vi.fn(),
+          delete: vi.fn(),
+          onChanged: vi.fn((cb: (packs: InstalledAvatarPack[]) => void) => {
+            onChangedCb = cb;
+            return () => {};
+          }),
+        },
+      },
+    });
+    const { container } = render(<BotAvatar bot={packedBot()} status="idle" />);
+    await vi.waitFor(() =>
+      expect(container.querySelector('img')?.getAttribute('src')).toBe(pack.states.idle!.animatedUrl),
+    );
+    act(() => {
+      onChangedCb?.([]);
+    });
+    expect(container.querySelector('[data-bot-status-artwork]')).toBeNull();
+    expect(container.textContent).toBe('🤖');
+  });
+
+  it('animates the bound pack portrait, and holds still under reduced motion', () => {
+    resetAvatarPackStoreForTests([makePack()]);
+    const bot = packedBot();
+    const animatedView = render(<BotAvatar bot={bot} status="idle" />);
+    expect(animatedView.container.querySelector('img')?.getAttribute('src')).toMatch(/\.webp$/);
+    animatedView.unmount();
+
+    const previous = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: String(query).includes('prefers-reduced-motion'),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia;
+    try {
+      const reduced = render(<BotAvatar bot={bot} status="idle" />);
+      expect(reduced.container.querySelector('img')?.getAttribute('src')).toMatch(/\.png$/);
+    } finally {
+      window.matchMedia = previous;
+    }
+  });
+
+  it('shows the ordinary avatar when no status is given', () => {
+    resetAvatarPackStoreForTests([makePack()]);
+    const { container } = render(<BotAvatar bot={packedBot()} />);
+    expect(container.querySelector('[data-bot-status-artwork]')).toBeNull();
+  });
+
+  it('prefers the Bot\'s own portrait over the bound pack for the current status', () => {
+    resetAvatarPackStoreForTests([makePack()]);
+    const own = `cindy-media://blobs/${'e'.repeat(64)}.png`;
+    const { container } = render(
+      <BotAvatar
+        bot={packedBot({ statusArtwork: { packId: 'black-cat-buddy', running: own } })}
+        status="running"
+      />,
+    );
+    const img = container.querySelector('img');
+    expect(img?.getAttribute('src')).toBe(own);
+    expect(img?.className).not.toContain('outline-1');
+  });
+
+  it('falls back from failed custom image to the bound pack, then to the ordinary avatar', () => {
+    const pack = makePack();
+    resetAvatarPackStoreForTests([pack]);
+    const own = `cindy-media://blobs/${'f'.repeat(64)}.png`;
+    const { container } = render(
+      <BotAvatar
+        bot={packedBot({ statusArtwork: { packId: 'black-cat-buddy', error: own } })}
+        status="error"
+      />,
+    );
+    const img = container.querySelector('img')!;
+    expect(img.getAttribute('src')).toBe(own);
+    fireEvent.error(img);
+    expect(container.querySelectorAll('img')).toHaveLength(1);
+    const next = container.querySelector('img[data-bot-status-artwork="error"]')!;
+    expect(next.getAttribute('src')).toBe(pack.states.error!.animatedUrl);
+    expect(next.className).not.toContain('opacity-0');
+    fireEvent.error(next);
+    expect(container.querySelectorAll('img')).toHaveLength(1);
+    const stillFallback = container.querySelector('img[data-bot-status-artwork="error"]')!;
+    expect(stillFallback.getAttribute('src')).toBe(pack.states.error!.stillUrl);
+    expect(stillFallback.className).not.toContain('opacity-0');
+    fireEvent.error(stillFallback);
+    expect(container.querySelector('[data-bot-status-artwork]')).toBeNull();
+    expect(container.textContent).toBe('🤖');
+  });
+
+  it('replaces a failed first-paint animated portrait in place without keeping the broken image or triggering done-pop', () => {
+    const pack = makePack();
+    resetAvatarPackStoreForTests([pack]);
+    const { container } = render(<BotAvatar bot={packedBot()} status="done" />);
+    const initial = container.querySelector('img')!;
+    expect(initial.getAttribute('src')).toBe(pack.states.done!.animatedUrl);
+    expect(container.firstElementChild?.className).not.toContain('status-artwork-done-pop');
+
+    fireEvent.error(initial);
+
+    const images = container.querySelectorAll('img');
+    expect(images).toHaveLength(1);
+    expect(images[0]?.getAttribute('src')).toBe(pack.states.done!.stillUrl);
+    expect(images[0]?.getAttribute('data-bot-status-artwork')).toBe('done');
+    expect(images[0]?.className).not.toContain('opacity-0');
+    expect(container.firstElementChild?.className).not.toContain('status-artwork-done-pop');
+  });
+
+  it('cross-fades the old portrait under the new one, then drops it', () => {
+    resetAvatarPackStoreForTests([makePack()]);
+    const bot = packedBot();
+    const { container, rerender } = render(<BotAvatar bot={bot} status="idle" />);
+    const layers = () => Array.from(container.querySelectorAll('img'));
+    expect(layers()).toHaveLength(1);
+
+    rerender(<BotAvatar bot={bot} status="running" />);
+    const [old, next] = layers();
+    expect(layers()).toHaveLength(2);
+    expect(old?.getAttribute('data-bot-status-artwork')).toBeNull();
+    expect(next?.className).toContain('opacity-0');
+
+    fireEvent.load(next!);
+    expect(next?.className).toContain('status-artwork-in');
+    fireEvent.animationEnd(next!);
+    expect(layers()).toHaveLength(1);
+    expect(layers()[0]?.getAttribute('data-bot-status-artwork')).toBe('running');
+  });
+
+  it('breathes while running and respects both the breathing switch and pack motion config', () => {
+    resetAvatarPackStoreForTests([makePack()]);
+    const bot = packedBot();
+    const { container, rerender } = render(<BotAvatar bot={bot} status="running" />);
+    expect(container.firstElementChild?.className).toContain('status-artwork-breathing');
+    rerender(<BotAvatar bot={bot} status="idle" />);
+    expect(container.firstElementChild?.className).not.toContain('status-artwork-breathing');
+
+    setStatusAvatarBreathing(false);
+    rerender(<BotAvatar bot={bot} status="running" />);
+    expect(container.firstElementChild?.className).not.toContain('status-artwork-breathing');
+    setStatusAvatarBreathing(true);
+
+    act(() => {
+      resetAvatarPackStoreForTests([makePack({ motion: { breathingOnRunning: false, donePop: false } })]);
+    });
+    rerender(<BotAvatar bot={bot} status="running" />);
+    expect(container.firstElementChild?.className).not.toContain('status-artwork-breathing');
+  });
+
+  it('pops the avatar once on the way into done when allowed, and respects pack donePop: false', () => {
+    resetAvatarPackStoreForTests([makePack()]);
+    const bot = packedBot();
+    const { container, rerender } = render(<BotAvatar bot={bot} status="idle" />);
+    expect(container.firstElementChild?.className).not.toContain('status-artwork-done-pop');
+
+    rerender(<BotAvatar bot={bot} status="running" />);
+    rerender(<BotAvatar bot={bot} status="done" />);
+    expect(container.firstElementChild?.className).toContain('status-artwork-done-pop');
+    fireEvent.animationEnd(container.firstElementChild!);
+    expect(container.firstElementChild?.className).not.toContain('status-artwork-done-pop');
+
+    act(() => {
+      resetAvatarPackStoreForTests([makePack({ motion: { breathingOnRunning: true, donePop: false } })]);
+    });
+    rerender(<BotAvatar bot={bot} status="running" />);
+    rerender(<BotAvatar bot={bot} status="done" />);
+    expect(container.firstElementChild?.className).not.toContain('status-artwork-done-pop');
+  });
+
+  it('drops the pending entering layer on a rapid A -> B -> A status round-trip', () => {
+    resetAvatarPackStoreForTests([makePack()]);
+    const bot = packedBot();
+    const { container, rerender } = render(<BotAvatar bot={bot} status="idle" />);
+    const layers = () => Array.from(container.querySelectorAll('img'));
+
+    rerender(<BotAvatar bot={bot} status="running" />);
+    expect(layers()).toHaveLength(2);
+
+    rerender(<BotAvatar bot={bot} status="idle" />);
+    expect(layers()).toHaveLength(1);
+    expect(layers()[0]?.getAttribute('data-bot-status-artwork')).toBe('idle');
+    expect(layers()[0]?.className).not.toContain('opacity-0');
+  });
+
+  it('freezes pack animated WebP to still PNG while the window is hidden, then resumes cleanly', async () => {
+    resetAvatarPackStoreForTests([makePack()]);
+    const bot = packedBot();
+    const { container } = render(<BotAvatar bot={bot} status="idle" />);
+    expect(container.querySelector('img')?.getAttribute('src')).toMatch(/\.webp$/);
+
+    await act(async () => {
+      document.documentElement.setAttribute('data-app-hidden', 'true');
+      await Promise.resolve();
+    });
+    expect(container.querySelectorAll('img')).toHaveLength(1);
+    expect(container.querySelector('img')?.getAttribute('src')).toMatch(/\.png$/);
+
+    await act(async () => {
+      document.documentElement.removeAttribute('data-app-hidden');
+      await Promise.resolve();
+    });
+    expect(container.querySelectorAll('img')).toHaveLength(1);
+    expect(container.querySelector('img')?.getAttribute('src')).toMatch(/\.webp$/);
+  });
+
+  it('falls back to the regular avatar when status avatars are globally disabled', () => {
+    resetAvatarPackStoreForTests([makePack()]);
+    const bot = packedBot({ avatar: '🦊', avatarColor: 'teal' });
+    const { container } = render(<BotAvatar bot={bot} status="running" />);
+    expect(container.querySelector('[data-bot-status-artwork="running"]')).not.toBeNull();
+    expect(container.firstElementChild?.className).toContain('status-artwork-breathing');
+
+    act(() => {
+      setStatusAvatarEnabled(false);
+    });
+    expect(container.querySelector('[data-bot-status-artwork]')).toBeNull();
+    expect(container.firstElementChild?.className).not.toContain('status-artwork-breathing');
+    expect(container.textContent).toBe('🦊');
+
+    act(() => {
+      setStatusAvatarEnabled(true);
+    });
+    expect(container.querySelector('[data-bot-status-artwork="running"]')).not.toBeNull();
+  });
+
+  it('keeps animated={false} portraits static (still PNG, no breathing or done-pop) while preserving custom artwork and master toggle', () => {
+    resetAvatarPackStoreForTests([makePack()]);
+    const bot = packedBot({ name: 'Cindy', avatar: '🦊' });
+
+    const { container, rerender } = render(<BotAvatar bot={bot} status="idle" animated={false} />);
+    expect(container.querySelector('img')?.getAttribute('data-bot-status-artwork')).toBe('idle');
+    expect(container.querySelector('img')?.getAttribute('src')).toMatch(/\.png$/);
+    expect(container.firstElementChild?.className).not.toContain('status-artwork-breathing');
+
+    rerender(<BotAvatar bot={bot} status="running" animated={false} />);
+    expect(container.querySelectorAll('img')).toHaveLength(1);
+    expect(container.querySelector('img')?.getAttribute('data-bot-status-artwork')).toBe('running');
+    expect(container.querySelector('img')?.getAttribute('src')).toMatch(/\.png$/);
+    expect(container.firstElementChild?.className).not.toContain('status-artwork-breathing');
+
+    rerender(<BotAvatar bot={bot} status="done" animated={false} />);
+    expect(container.querySelectorAll('img')).toHaveLength(1);
+    expect(container.querySelector('img')?.getAttribute('data-bot-status-artwork')).toBe('done');
+    expect(container.querySelector('img')?.getAttribute('src')).toMatch(/\.png$/);
+    expect(container.firstElementChild?.className).not.toContain('status-artwork-done-pop');
+
+    const own = `cindy-media://blobs/${'9'.repeat(64)}.png`;
+    rerender(
+      <BotAvatar
+        bot={{ ...bot, statusArtwork: { packId: 'black-cat-buddy', idle: own } }}
+        status="idle"
+        animated={false}
+      />,
+    );
+    expect(container.querySelector('img')?.getAttribute('src')).toBe(own);
+
+    act(() => {
+      setStatusAvatarEnabled(false);
+    });
+    expect(container.querySelector('[data-bot-status-artwork]')).toBeNull();
+    expect(container.textContent).toBe('🦊');
   });
 });

@@ -15476,6 +15476,41 @@
       "metaSource": "来源",
       "metaWorkspace": "工作区",
       "metaGoal": "目标"
+    },
+    "statusArtwork": {
+      "title": "伙伴状态头像",
+      "description": "导入 .cindy 头像包，或为伙伴的六种状态分别设置图片。状态变化时，侧栏与对话区会自动换图。",
+      "idle": "空闲",
+      "choose": "选择图片",
+      "replace": "更换图片",
+      "clear": "恢复默认",
+      "failed": "未能保存头像",
+      "breathingTitle": "工作中头像呼吸",
+      "breathingHint": "伙伴正在工作时，头像会轻微明暗起伏。关闭后保持静止。",
+      "enabledTitle": "启用伙伴状态头像",
+      "enabledHint": "根据伙伴状态在侧栏与对话区自动换图。关闭后改回显示伙伴常规头像。",
+      "backgroundColorTitle": "背景颜色",
+      "backgroundColorHint": "用于透明状态头像与常规头像的底色。",
+      "hue": {
+        "red": "红色",
+        "orange": "橙色",
+        "amber": "琥珀色",
+        "green": "绿色",
+        "teal": "青色",
+        "blue": "蓝色",
+        "violet": "紫色",
+        "pink": "粉色",
+        "graphite": "石墨灰"
+      },
+      "packTitle": "头像包",
+      "packHint": "为六种状态应用已安装的 .cindy 头像包；选「无」时使用常规头像。",
+      "packNone": "无",
+      "importPack": "导入头像包",
+      "deletePack": "删除头像包",
+      "deletePackConfirmTitle": "删除头像包？",
+      "deletePackConfirmBody": "此操作会从这台电脑上移除「{{name}}」，所有伙伴都将无法继续使用；正在使用它的伙伴会改回常规头像。",
+      "packImportFailed": "未能导入头像包",
+      "packImported": "已导入头像包「{{name}}」"
     }
   },
   "common": {
@@ -26629,7 +26664,9 @@
     "invalid": "此 Cindy 文件无效或已损坏，请重新获取文件",
     "failed": "未能导入此文件，请重试",
     "themeInstalled": "主题已加入列表，请在外观设置中选择",
-    "refreshFailed": "主题已装入，但列表未能刷新，请在外观设置中刷新"
+    "refreshFailed": "主题已装入，但列表未能刷新，请在外观设置中刷新",
+    "avatarPackInstalled": "头像包「{{name}}」已加入列表，请在伙伴设置中选择",
+    "avatarPackRefreshFailed": "头像包已装入，但列表未能刷新，请重新打开伙伴设置查看"
   },
   "modelGroups": {
     "title": "智能路由",

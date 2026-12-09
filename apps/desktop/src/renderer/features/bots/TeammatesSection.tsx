@@ -1133,7 +1133,7 @@ export function TeammatesSection({ onNestedTaskKeys, inboxNow }: {
                 }}
                 className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2.5 py-2 text-left opacity-60"
               >
-                <BotAvatar bot={bot} size="sm" />
+                <BotAvatar bot={bot} size="sm" status={statusForBot(bot)} />
                 <span className="min-w-0 flex-1 truncate text-13 font-medium">
                   {botRosterLabel(bot, bots)}
                 </span>
@@ -1202,7 +1202,7 @@ export function TeammatesSection({ onNestedTaskKeys, inboxNow }: {
                     !selected && 'opacity-60',
                   )}
                 >
-                  <BotAvatar bot={bot} size="sm" />
+                  <BotAvatar bot={bot} size="sm" status={statusForBot(bot)} />
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="truncate text-13 font-medium" title={bot.name}>
                       {bot.name}
@@ -1473,7 +1473,7 @@ export function TeammatesSection({ onNestedTaskKeys, inboxNow }: {
                         {entry.kind === 'group' ? (
                           <BotGroupSidebarAvatar members={entry.group.members} group={entry.group} compact />
                         ) : (entry.kind === 'cindy' ? currentCindy?.bot : entry.bot) ? (
-                          <BotAvatar bot={(entry.kind === 'cindy' ? currentCindy?.bot : entry.bot)!} size="strip" />
+                          <BotAvatar bot={(entry.kind === 'cindy' ? currentCindy?.bot : entry.bot)!} size="strip" status={status} />
                         ) : null}
                         <TeammateStatusDot status={status} mentioned={mentioned} group={entry.kind === 'group'} />
                       </span>
@@ -1702,7 +1702,7 @@ export function TeammatesSection({ onNestedTaskKeys, inboxNow }: {
                           'flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2.5 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
                           SIDEBAR_LIST_ROW_HEIGHT_CLASS,
                         )}>
-                        <span className="relative flex shrink-0"><BotAvatar bot={bot} size="row" /></span>
+                        <span className="relative flex shrink-0"><BotAvatar bot={bot} size="row" status={mergeWithNestedStatus(status, remoteNestedSummary)} /></span>
                         <span className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5">
                           <span className="flex min-w-0 items-baseline gap-2">
                             <span className="min-w-0 truncate text-14 leading-5" title={bot.name}>{bot.name}</span>
@@ -1814,7 +1814,7 @@ export function TeammatesSection({ onNestedTaskKeys, inboxNow }: {
                     }}
                     className={cn('flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2.5 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring', SIDEBAR_LIST_ROW_HEIGHT_CLASS)}
                   >
-                    <span className="relative flex shrink-0"><BotAvatar bot={bot} size="row" /></span>
+                    <span className="relative flex shrink-0"><BotAvatar bot={bot} size="row" status={mergeWithNestedStatus(status, localNestedSummary)} /></span>
                     <span className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5">
                       <span className="flex min-w-0 items-baseline gap-2">
                         {bot.pinnedAt ? (

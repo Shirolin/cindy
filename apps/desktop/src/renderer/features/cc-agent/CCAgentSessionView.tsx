@@ -362,7 +362,10 @@ import { openSubagentsTab } from '@/features/right-sidebar/lib/openSubagentsTab'
 import { teammateFolderOfProjectPath } from '@cindy/maker-shared/teammate-project';
 import { BotAvatar } from '@/features/bots/BotAvatar';
 import { useBotProfiles } from '@/features/bots/botStore';
-import { BotSessionContentHeaderRegistration } from '@/features/bots/BotSessionContentHeader';
+import {
+  BotChatLiveAvatar,
+  BotSessionContentHeaderRegistration,
+} from '@/features/bots/BotSessionContentHeader';
 import { BotOpeningPending } from '@/features/bots/BotOpeningPending';
 import {
   botComposerPlaceholderKey,
@@ -1203,10 +1206,17 @@ function CCAgentSessionContent({
   const botAvatarValue = botChatIdentity?.avatar;
   const botAvatarColor = botChatIdentity?.avatarColor;
   const botAvatarDeviceId = botChatIdentity?.deviceId;
+  const botAvatarStatusArtwork = botChatIdentity?.statusArtwork;
+  const botAvatarSessionId = botChatIdentity?.sessionId;
   const botAssistantAvatar = useMemo(
-    () => (botChatIdentity ? <BotAvatar bot={botChatIdentity} size="sm" /> : null),
+    () => (botChatIdentity ? <BotAvatar bot={botChatIdentity} size="sm" status="idle" animated={false} /> : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- BotAvatar only reads avatar identity fields
-    [hasBotAvatar, botAvatarId, botAvatarName, botAvatarValue, botAvatarColor, botAvatarDeviceId],
+    [hasBotAvatar, botAvatarId, botAvatarName, botAvatarValue, botAvatarColor, botAvatarDeviceId, botAvatarStatusArtwork],
+  );
+  const botLatestAssistantAvatar = useMemo(
+    () => (botChatIdentity ? <BotChatLiveAvatar bot={botChatIdentity} size="sm" /> : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- BotChatLiveAvatar reads avatar identity fields and subscribes to live status internally
+    [hasBotAvatar, botAvatarId, botAvatarName, botAvatarValue, botAvatarColor, botAvatarDeviceId, botAvatarStatusArtwork, botAvatarSessionId],
   );
 
   const worktreeCreation = useWorktreeCreation(sessionId);
@@ -6346,6 +6356,7 @@ function CCAgentSessionContent({
       onDiagnoseError={canDiagnoseError ? handleDiagnoseError : undefined}
       workingDir={session?.workingDir ?? ''}
       assistantAvatar={botAssistantAvatar}
+      latestAssistantAvatar={botLatestAssistantAvatar}
       simplifiedBotConversation={Boolean(botChatIdentity)}
       botUnreadBoundaryAt={botChatIdentity ? botUnreadBoundaryAt : null}
       onBotReadThrough={viewVisible ? onBotReadThrough : undefined}
@@ -6463,7 +6474,8 @@ function CCAgentSessionContent({
           if (isComposerAttachmentDrag(e.dataTransfer) || hasSplitGroupSessionType(e.dataTransfer.types)) return;
           e.preventDefault();
           e.stopPropagation();
-          e.dataTransfer.dropEffect = cindyMakeInputLocked ? 'none' : 'copy';
+          const isOsFileDrag = Array.from(e.dataTransfer.types).includes('Files');
+          e.dataTransfer.dropEffect = cindyMakeInputLocked && !isOsFileDrag ? 'none' : 'copy';
         }}
         onDragLeave={(e) => {
           if (isComposerAttachmentDrag(e.dataTransfer) || hasSplitGroupSessionType(e.dataTransfer.types)) return;

@@ -122,6 +122,7 @@ beforeEach(async ({ task }) => {
   sqlite = new Database(':memory:');
   sqlite.exec(`CREATE TABLE bot_profiles (
     id TEXT PRIMARY KEY, display_name TEXT, description TEXT, avatar TEXT, avatar_color TEXT,
+    status_artwork TEXT NOT NULL DEFAULT '',
     status TEXT, hidden_at INTEGER, pinned_at INTEGER, attention_reason TEXT, attention_at INTEGER,
     current_version INTEGER, canonical_session_id TEXT, created_at INTEGER, updated_at INTEGER);
     CREATE TABLE bot_profile_versions (id TEXT PRIMARY KEY, bot_id TEXT, version INTEGER,

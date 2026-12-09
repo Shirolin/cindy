@@ -1,7 +1,12 @@
 import path from 'node:path';
 import { ipcMain } from 'electron';
+import { resolveAvatarPackDisplayName } from '../../shared/avatarPacks';
 import { CindyFileError, type CindyFileOpenResult } from '../../shared/cindyFile';
 import { activeOwnerScopeKey, isAppSessionBoundaryPending } from '../appSessionState';
+import { getAvatarPacksDir } from '../avatar-packs/loader';
+import { installAvatarPack } from '../avatar-packs/packages';
+import { broadcastAvatarPacks } from '../avatar-packs/register';
+import { getResolvedMainLocale } from '../i18n.desktop.js';
 import { createLogger } from '../logger';
 import { getLocalThemesDir } from '../local-themes/loader';
 import { installThemePackage } from '../local-themes/packages';
@@ -23,6 +28,19 @@ async function openCindyFile(filePath: unknown): Promise<CindyFileOpenResult> {
     const inspected = await inspectCindyFile(filePath);
     assertCurrent();
     if (inspected.type === 'plugin') return { type: 'plugin' };
+    if (inspected.type === 'avatar-pack') {
+      const packsDir = getAvatarPacksDir();
+      if (!packsDir) return { type: 'failed' };
+      const installed = await installAvatarPack(inspected, packsDir, assertCurrent);
+      assertCurrent();
+      broadcastAvatarPacks();
+      assertCurrent();
+      return {
+        type: 'avatar-pack',
+        id: installed.id,
+        name: resolveAvatarPackDisplayName(installed, getResolvedMainLocale()),
+      };
+    }
     const names = await installThemePackage(inspected, getLocalThemesDir(), assertCurrent);
     assertCurrent();
     await broadcastLocalThemes();
